@@ -318,7 +318,8 @@ export const LESSON_SCHEMA: object = {
               "enum": [
                 "type",
                 "select",
-                "multiselect"
+                "multiselect",
+                "tiles"
               ],
               "type": "string"
             },
@@ -1131,7 +1132,7 @@ export const LESSON_SCHEMA: object = {
     "steps"
   ],
   "type": "object",
-  "x-schema-version": "1.20"
+  "x-schema-version": "1.21"
 };
 
 /** schema/content-manifest.schema.json, without its annotations */
@@ -1526,5 +1527,5 @@ export const CONTENT_MANIFEST_SCHEMA: object = {
     "name"
   ],
   "type": "object",
-  "x-schema-version": "1.20"
+  "x-schema-version": "1.21"
 };

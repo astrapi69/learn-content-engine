@@ -497,6 +497,28 @@ const CASES: ParamCase[] = [
     path: "/steps/0/exercise/images/1/src",
     params: { path: "assets/img/missing.png" },
   },
+  {
+    id: "E-CLOZE-TILES-DISJOINT",
+    label: "a tiles distractor that is also an accepted answer",
+    issues: () => {
+      const { errors } = validateLesson(
+        lesson([
+          ex({
+            id: "t1",
+            type: "cloze",
+            cloze_mode: "tiles",
+            prompt: "?",
+            sentence: "Je ___ ici.",
+            distractors: ["suis"],
+            blanks: [{ accept: ["suis"] }],
+          }),
+        ]),
+      );
+      return errors;
+    },
+    path: "/steps/0/exercise",
+    params: { shared: ["suis"] },
+  },
 ];
 
 describe("params per rule id (engine#201)", () => {

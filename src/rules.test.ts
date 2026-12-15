@@ -49,6 +49,46 @@ describe("validateLessonRules: the semantic layer of validateLesson (engine#191)
   });
 });
 
+describe("validateLessonRules: cloze_mode 'tiles' (engine#283)", () => {
+  const tilesLesson = (overrides: JsonObject = {}): JsonObject => {
+    const lesson = clone(readJson("__fixtures__/conformance/cloze_type.json"));
+    firstExercise(lesson).cloze_mode = "tiles";
+    Object.assign(firstExercise(lesson), overrides);
+    return lesson;
+  };
+
+  it("reports a distractor that is also an accepted answer of any blank as an error", () => {
+    const lesson = tilesLesson({
+      distractors: ["suis", "reste", "sommes"],
+      blanks: [{ accept: ["suis"] }, { accept: ["reste"] }],
+    });
+    const result = validateLessonRules(lesson as never);
+    expect(result.valid).toBe(false);
+    const disjoint = result.errors.filter((issue) => issue.id === "E-CLOZE-TILES-DISJOINT");
+    expect(disjoint).toHaveLength(1);
+    expect(disjoint[0]!.params).toEqual({ shared: ["suis", "reste"] });
+  });
+
+  it("reports a tiles cloze without distractors as a warning", () => {
+    const lesson = tilesLesson({ distractors: [] });
+    const result = validateLessonRules(lesson as never);
+    expect(result.valid).toBe(true);
+    const warning = result.warnings.filter((issue) => issue.id === "W-CLOZE-TILES-NO-DISTRACTORS");
+    expect(warning).toHaveLength(1);
+  });
+
+  it("keeps two blanks with the same canonical answer valid", () => {
+    const lesson = tilesLesson({
+      distractors: ["sommes", "sont"],
+      blanks: [{ accept: ["suis"] }, { accept: ["suis"] }],
+    });
+    const result = validateLessonRules(lesson as never);
+    expect(result.valid).toBe(true);
+    expect(result.errors).toEqual([]);
+    expect(result.warnings).toEqual([]);
+  });
+});
+
 describe("validateManifestRules: the semantic layer of validateManifest (engine#191)", () => {
   // Parity holds for input with the schema's shape: the structural layer
   // decides the rest, and the rules entry assumes it passed.

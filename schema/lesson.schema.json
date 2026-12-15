@@ -364,7 +364,8 @@
               "enum": [
                 "type",
                 "select",
-                "multiselect"
+                "multiselect",
+                "tiles"
               ],
               "type": "string"
             },
@@ -373,7 +374,7 @@
             }
           ],
           "default": null,
-          "description": "CLOZE: ``type`` renders an ``<input>`` per blank, ``select`` renders a single-answer ``<select>`` per blank with options from ``distractors``, ``multiselect`` (#1195) renders a checkbox group of ``accept`` (all correct) + ``distractors`` for a 'select all that apply' question. Defaults to ``type`` when omitted on a CLOZE exercise. Phase 52D / v1.35.0.",
+          "description": "CLOZE: ``type`` renders an ``<input>`` per blank, ``select`` renders a single-answer ``<select>`` per blank with options from ``distractors``, ``multiselect`` (#1195) renders a checkbox group of ``accept`` (all correct) + ``distractors`` for a 'select all that apply' question, ``tiles`` (#283) fills the blanks from a word bank of ``accept[0]`` per blank plus ``distractors``. Defaults to ``type`` when omitted on a CLOZE exercise. Phase 52D / v1.35.0; ``tiles`` Phase 62 / v1.46.0.",
           "title": "Cloze Mode"
         },
         "direction": {
@@ -1340,5 +1341,5 @@
   ],
   "title": "Lesson",
   "type": "object",
-  "x-schema-version": "1.20"
+  "x-schema-version": "1.21"
 }

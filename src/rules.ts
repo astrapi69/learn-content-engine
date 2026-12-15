@@ -390,6 +390,28 @@ function checkCloze(exercise: Exercise, path: string, issues: ValidationIssue[])
       );
     }
   }
+  if (exercise.cloze_mode === "tiles") {
+    const distractors = exercise.distractors ?? [];
+    if (distractors.length === 0) {
+      issues.push(
+        warn("W-CLOZE-TILES-NO-DISTRACTORS", path, "CLOZE tiles has no distractors; the word bank holds exactly the answers and the task reduces to ordering them", "cloze"),
+      );
+    }
+    const accepted = new Set(blanks.flatMap((blank) => blank.accept.map((a) => a.trim())));
+    const normalizedDistractors = distractors.map((d) => d.trim());
+    const shared = normalizedDistractors.filter((d) => accepted.has(d));
+    if (shared.length > 0) {
+      issues.push(
+        err(
+          "E-CLOZE-TILES-DISJOINT",
+          path,
+          `CLOZE tiles has a distractor that is also an accepted answer of a blank: ${JSON.stringify(shared)}`,
+          "cloze",
+          { shared },
+        ),
+      );
+    }
+  }
 }
 
 function checkMultipleChoice(exercise: Exercise, path: string, issues: ValidationIssue[]): void {
