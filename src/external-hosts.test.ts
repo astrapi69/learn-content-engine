@@ -553,6 +553,31 @@ describe("scripts/check-external-hosts.mjs (the CLI the Pages workflows run)", (
     expect(reported.sort()).toEqual(cases);
   });
 
+  it("reports all five missing fetch forms over the CLI (#275)", () => {
+    const root = siteWith({
+      "refresh.html": '<meta http-equiv="refresh" content="0; https://redirect.example/next">',
+      "css-escape.html": '<div style="background-image:u\\72l(https://cdn.example/hero.jpg)">',
+      "at-keyword-escape.html": '<style>@\\69mport "https://styles.example/a.css"</style>',
+      "svg-mask.html": '<svg mask="url(https://cdn.example/mask.svg)"><rect width="10" height="10"/></svg>',
+      "svg-object.html": '<object data="foreign.svg"></object>',
+      "foreign.svg": '<svg><image href="https://cdn.example/img.png"/></svg>',
+    });
+    const run = runCli([root, "--origin", "https://astrapi69.github.io"]);
+    expect(run.status).toBe(1);
+    const reported = run.output
+      .split("\n")
+      .filter((line) => line.startsWith("EXTERNAL: "))
+      .map((line) => line.slice("EXTERNAL: ".length));
+    expect(reported.sort()).toEqual([
+      "at-keyword-escape.html: css @import -> https://styles.example/a.css",
+      "css-escape.html: <div style> url() -> https://cdn.example/hero.jpg",
+      "foreign.svg: <image href> -> https://cdn.example/img.png",
+      "refresh.html: <meta refresh> -> https://redirect.example/next",
+      "svg-mask.html: <svg mask> -> https://cdn.example/mask.svg",
+    ].sort());
+    expect(run.output).toContain("5 third-party reference(s).");
+  });
+
   it("does not count the site's own origin given with --origin", () => {
     const root = siteWith({ "index.html": '<img src="https://astrapi69.github.io/learn-content-engine/x.png">' });
     expect(runCli([root]).status).toBe(1);
@@ -566,6 +591,14 @@ describe("scripts/check-external-hosts.mjs (the CLI the Pages workflows run)", (
     const noPages = runCli([siteWith({ "assets/style.css": "a {}" })]);
     expect(noPages.status).toBe(2);
     expect(noPages.output).toContain("no HTML page");
+  });
+
+  it("exits 2 when the path is a file, not a directory", () => {
+    const file = join(SCRATCH, "a-file.txt");
+    writeFileSync(file, "not a directory");
+    const run = runCli([file]);
+    expect(run.status).toBe(2);
+    expect(run.output).toContain("is not a directory");
   });
 
   it("exits 2 on a usage error rather than reporting a result", () => {
