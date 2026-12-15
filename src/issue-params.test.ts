@@ -484,6 +484,19 @@ const CASES: ParamCase[] = [
     path: "/steps/1/exercise",
     params: { count: 2, min: 3 },
   },
+  {
+    id: "E-ASSET-MISSING",
+    label: "a picture_choice image src missing from the set dir",
+    issues: () => {
+      const { errors } = validateLesson(
+        lesson([ex({ id: "p1", type: "picture_choice", prompt: "?", images: [{ src: "assets/img/present.png", label: "Present", is_correct: "true" }, { src: "assets/img/missing.png", label: "Missing" }] })]),
+        { assetExists: (src: string) => src === "assets/img/present.png" },
+      );
+      return errors;
+    },
+    path: "/steps/0/exercise/images/1/src",
+    params: { path: "assets/img/missing.png" },
+  },
 ];
 
 describe("params per rule id (engine#201)", () => {

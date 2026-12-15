@@ -1346,6 +1346,7 @@ itself instead of parsing the English message.
 | `E-MATCH-DUP-LEFT` | A `matching` repeats a `left` term (compared case-insensitive and whitespace-trimmed), which makes the pairing unsolvable - one left maps to two different rights. The message names the term and its positions. The fix is the author's: rename one term to something distinct (no safe automatic rename exists). |
 | `E-PIC-MIN` | [`picture_choice`](#picture_choice) has fewer than 2 `images`. |
 | `E-PIC-ONE-CORRECT` | `picture_choice` does not have exactly one `is_correct: "true"`. |
+| `E-ASSET-MISSING` | A picture_choice image src does not resolve to an existing file in the set directory. The message names the missing path; `params.path` carries it. Repo content should add the image or remove the reference. |
 | `E-FREETEXT-ACCEPT` | [`free_text`](#free_text) has empty/missing `accept`. |
 | `E-FREETEXT-DISJOINT` | `free_text` `accept` and `distractors` share an entry (after trimming; in case only with `case_sensitive: true`). |
 | `E-TILES-MIN` | [`word_tiles`](#word_tiles) has fewer than 2 `tiles`. |
@@ -1442,6 +1443,7 @@ an extension's issues, whose paths are relative to its exercise
 
 | ID | `params` |
 |---|---|
+| `E-ASSET-MISSING` | `path` (the missing image src) |
 | `E-CARD-ID-DUP` | `cardId`, `positions` (1-based, in the card list) |
 | `E-CARD-REF` | `cardId` |
 | `E-CLOZE-MARKERS` | `markers`, `blanks` (counts) |
