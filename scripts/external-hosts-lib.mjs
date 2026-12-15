@@ -108,12 +108,15 @@ const SVG_FETCHING_TAGS = new Set(["image", "feImage", "use", "script"]);
 const CSS_ESCAPE = /\\(?:([0-9a-f]{1,6})[ \t\n\r\f]?|([\s\S]))/gi;
 /** The same escape inside a larger pattern, its groups not captured. */
 const CSS_ESCAPED = String.raw`\\(?:[0-9a-f]{1,6}[ \t\n\r\f]?|[\s\S])`;
-/** A CSS ``url()`` value, quoted or bare, and an ``@import`` string; CSS escapes still in. */
+/** A CSS ``url()`` value, quoted or bare, and an ``@import`` string; CSS escapes still in.
+ *  CSS escapes in the function name (``u\\72l(``) and at-keyword (``@\\69mport``) are read,
+ *  as the CSS parser resolves them first (#275). Each letter of ``url`` / ``import`` is matched
+ *  as ``letter-or-escape``, since an escape replaces the letter it stands for. */
 const CSS_URL = new RegExp(
-  String.raw`url\(\s*(?:"((?:[^"\\]|${CSS_ESCAPED})*)"|'((?:[^'\\]|${CSS_ESCAPED})*)'|((?:[^"'()\\\s]|${CSS_ESCAPED})+))`,
+  String.raw`(?:u|${CSS_ESCAPED})(?:r|${CSS_ESCAPED})(?:l|${CSS_ESCAPED})\s*\(\s*(?:"((?:[^"\\]|${CSS_ESCAPED})*)"|'((?:[^'\\]|${CSS_ESCAPED})*)'|((?:[^"'()\\\s]|${CSS_ESCAPED})+))`,
   "gi",
 );
-const CSS_IMPORT = new RegExp(String.raw`@import\s+(?:"((?:[^"\\]|${CSS_ESCAPED})*)"|'((?:[^'\\]|${CSS_ESCAPED})*)')`, "gi");
+const CSS_IMPORT = new RegExp(String.raw`@(?:i|${CSS_ESCAPED})(?:m|${CSS_ESCAPED})(?:p|${CSS_ESCAPED})(?:o|${CSS_ESCAPED})(?:r|${CSS_ESCAPED})(?:t|${CSS_ESCAPED})\s+(?:"((?:[^"\\]|${CSS_ESCAPED})*)"|'((?:[^'\\]|${CSS_ESCAPED})*)')`, "gi");
 
 /** A JavaScript string literal: "...", '...', or a template literal without substitutions. */
 const JS_STRING = String.raw`(?:"((?:[^"\\\n]|\\[\s\S])*)"|'((?:[^'\\\n]|\\[\s\S])*)'|\x60((?:[^\x60\\$]|\\[\s\S]|\$(?!\{))*)\x60)`;
@@ -293,11 +296,24 @@ function svgHrefFindings(element, page) {
   ];
 }
 
+/** SVG presentation attributes that carry a url(), e.g. ``mask="url(…)"`` (#275). */
+function svgPresentationFindings(element, page) {
+  if (element.namespaceURI !== SVG_NS) return [];
+  const mask = element.getAttribute("mask");
+  if (!mask) return [];
+  const urls = [...mask.matchAll(CSS_URL)].map((m) => matchedValue(m.slice(1)));
+  return referenceFindings(page, "<svg mask>", urls);
+}
+
 function refreshFindings(element, page) {
   if (element.localName !== "meta") return [];
   if ((element.getAttribute("http-equiv") ?? "").toLowerCase() !== "refresh") return [];
-  const match = REFRESH_URL.exec(element.getAttribute("content") ?? "");
-  return match ? referenceFindings(page, "<meta refresh>", [match[1]]) : [];
+  const content = element.getAttribute("content") ?? "";
+  const match = REFRESH_URL.exec(content);
+  if (match) return referenceFindings(page, "<meta refresh>", [match[1]]);
+  // No url=: the URL may follow the delay directly, e.g. "0; https://example.com" (#275).
+  const urlMatch = content.match(/;\s*(https?:\/\/[^;]+)/i);
+  return urlMatch ? referenceFindings(page, "<meta refresh>", [urlMatch[1].trim()]) : [];
 }
 
 function styleElementFindings(element, page) {
@@ -331,6 +347,7 @@ const ELEMENT_RULES = [
   inputImageFindings,
   objectFindings,
   svgHrefFindings,
+  svgPresentationFindings,
   refreshFindings,
   styleElementFindings,
   styleAttributeFindings,
@@ -405,6 +422,7 @@ function scannerFor(file) {
   const name = basename(file);
   const suffix = extname(name).toLowerCase();
   if (suffix === ".html" || suffix === ".htm") return findingsInHtml;
+  if (suffix === ".svg") return findingsInHtml;
   if (suffix === ".css") return findingsInStylesheet;
   if (suffix === ".webmanifest" || name === "manifest.json") return findingsInWebManifest;
   if (suffix === ".js" && isServiceWorker(name)) return findingsInServiceWorker;

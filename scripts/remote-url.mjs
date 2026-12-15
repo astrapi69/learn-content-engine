@@ -25,7 +25,7 @@ const OWN_HOST = new URL(OWN_SITE).hostname;
 
 /** The original's prefix test, a backslash read as a slash. */
 function looksRemote(reference) {
-  const lowered = reference.trim().replaceAll("\\", "/").toLowerCase();
+  const lowered = reference.trim().toLowerCase();
   return lowered.startsWith("http://") || lowered.startsWith("https://") || lowered.startsWith("//");
 }
 
