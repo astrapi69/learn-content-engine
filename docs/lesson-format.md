@@ -1359,6 +1359,8 @@ itself instead of parsing the English message.
 | `E-CLOZE-MS-ACCEPT` | `cloze` `multiselect` has empty `accept`. |
 | `E-CLOZE-MS-DISTRACTORS` | `cloze` `multiselect` has empty `distractors`. |
 | `E-CLOZE-MS-DISJOINT` | `cloze` `multiselect` `accept` and `distractors` overlap. |
+| `E-CLOZE-TILES-DISJOINT` | `cloze` `tiles` has a distractor that is also an accepted answer of a blank. |
+| `W-CLOZE-TILES-NO-DISTRACTORS` | `cloze` `tiles` has no distractors; the word bank holds exactly the answers and the task reduces to ordering them. |
 | `E-MC-OPTIONS` | [`multiple_choice`](#multiple_choice) has fewer than 2 `options`. |
 | `E-MC-ONE-CORRECT` | `multiple_choice` (single) does not have exactly one option marked `correct`. |
 | `E-MC-MIN-CORRECT` | `multiple_choice` with `multiple` has no option marked `correct`. |
@@ -1448,6 +1450,7 @@ an extension's issues, whose paths are relative to its exercise
 | `E-CARD-REF` | `cardId` |
 | `E-CLOZE-MARKERS` | `markers`, `blanks` (counts) |
 | `E-CLOZE-MS-DISJOINT` | `shared` (the options in both lists) |
+| `E-CLOZE-TILES-DISJOINT` | `shared` (the distractors that are also accepted answers) |
 | `E-EXERCISE-ID-DUP` | `exerciseId`, `positions` (1-based step positions) |
 | `E-EXT-UNDECLARED` | `type` |
 | `E-EXT-UNSUPPORTED` | `type`, `major` |
