@@ -1,7 +1,9 @@
-import { readFileSync } from "node:fs";
+import { readFileSync, mkdtempSync, writeFileSync, rmSync, mkdirSync, existsSync } from "node:fs";
+import { join } from "node:path";
+import { tmpdir } from "node:os";
 import { fileURLToPath } from "node:url";
 
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, afterAll } from "vitest";
 
 import { parseManifest } from "./content-engine.js";
 import { validateLesson, validateManifest, type ValidationResult } from "./validate.js";
@@ -36,6 +38,12 @@ const firstStep = (lesson: JsonObject): JsonObject => (lesson.steps as JsonObjec
 /** True when at least one issue message mentions the keyword (case-insensitive). */
 const mentions = (result: ValidationResult, keyword: string): boolean =>
   result.errors.some((issue) => `${issue.path} ${issue.message}`.toLowerCase().includes(keyword.toLowerCase()));
+
+/** Shape of the picture_choice conformance fixture: steps[].exercise.images[].src. */
+interface PCImage { src: string; }
+interface PCExercise { images: PCImage[]; }
+interface PCStep { exercise: PCExercise; }
+interface PCLesson { steps: PCStep[]; }
 
 const EXERCISE_TYPES = [
   "matching",
@@ -1152,5 +1160,69 @@ describe("validateManifest — negative + legacy-alias parity", () => {
     const result = validateManifest(manifest);
     expect(result.valid).toBe(false);
     expect(mentions(result, "visibility")).toBe(true);
+  });
+});
+
+describe("validateLesson — repo-level asset check (E-ASSET-MISSING, #282)", () => {
+  const SCRATCH = mkdtempSync(join(tmpdir(), "lce-asset-"));
+  afterAll(() => rmSync(SCRATCH, { recursive: true, force: true }));
+
+  const pictureChoiceLesson = clone(conf("picture_choice"));
+
+  const makeAssetExists = (existing: Record<string, boolean>) => {
+    const setDir = join(SCRATCH, `set-${Math.random().toString(36).slice(2)}`);
+    for (const [relPath, shouldExist] of Object.entries(existing)) {
+      if (shouldExist) {
+        const parentDir = join(setDir, relPath.split("/").slice(0, -1).join("/"));
+        if (parentDir) {
+          mkdirSync(parentDir, { recursive: true });
+        }
+        writeFileSync(join(setDir, relPath), "fake image bytes");
+      }
+    }
+    return (src: string) => existsSync(join(setDir, src));
+  };
+
+  it("reports E-ASSET-MISSING for each image src that does not exist in the set dir", () => {
+    const assetExists = makeAssetExists({ "assets/img/cat.png": true }); // dog.png missing
+    const result = validateLesson(pictureChoiceLesson, { assetExists });
+    expect(result.valid).toBe(false);
+    const missing = result.errors.filter((issue) => issue.id === "E-ASSET-MISSING");
+    expect(missing).toHaveLength(1);
+    expect(missing[0]!.params).toEqual({ path: "assets/img/dog.png" });
+    expect(missing[0]!.message).toContain("assets/img/dog.png");
+  });
+
+  it("does not report when all image srcs exist in the set dir", () => {
+    const assetExists = makeAssetExists({ "assets/img/cat.png": true, "assets/img/dog.png": true });
+    const result = validateLesson(pictureChoiceLesson, { assetExists });
+    expect(result.valid).toBe(true);
+    expect(result.errors.filter((issue) => issue.id === "E-ASSET-MISSING")).toEqual([]);
+  });
+
+  it("skips data: URIs (they are inline, not files)", () => {
+    const lesson = clone(pictureChoiceLesson) as unknown as PCLesson;
+    lesson.steps[0]!.exercise.images[0]!.src = "data:image/png;base64,abc123";
+    lesson.steps[0]!.exercise.images[1]!.src = "data:image/png;base64,def456";
+    const assetExists = makeAssetExists({});
+    const result = validateLesson(lesson, { assetExists });
+    expect(result.valid).toBe(true);
+    expect(result.errors.filter((issue) => issue.id === "E-ASSET-MISSING")).toEqual([]);
+  });
+
+  it("skips absolute and Windows paths", () => {
+    const lesson = clone(pictureChoiceLesson) as unknown as PCLesson;
+    lesson.steps[0]!.exercise.images[0]!.src = "/etc/passwd";
+    lesson.steps[0]!.exercise.images[1]!.src = "C:\\Windows\\image.png";
+    const assetExists = makeAssetExists({});
+    const result = validateLesson(lesson, { assetExists });
+    expect(result.valid).toBe(true);
+    expect(result.errors.filter((issue) => issue.id === "E-ASSET-MISSING")).toEqual([]);
+  });
+
+  it("single-lesson validation (no assetExists) never reports E-ASSET-MISSING", () => {
+    const result = validateLesson(pictureChoiceLesson);
+    expect(result.valid).toBe(true);
+    expect(result.errors.filter((issue) => issue.id === "E-ASSET-MISSING")).toEqual([]);
   });
 });

@@ -73,13 +73,54 @@ function toStructuralIssues(errors: ErrorObject[]): ValidationIssue[] {
  */
 export function validateLesson(
   input: unknown,
-  options: { extensions?: ExtensionRegistry; sourceLanguage?: string } = {},
+  options: { extensions?: ExtensionRegistry; sourceLanguage?: string; assetExists?: (src: string) => boolean } = {},
 ): ValidationResult {
   const structural = validateLessonStructure;
   if (!structural(input)) {
     return { valid: false, errors: toStructuralIssues(structural.errors as ErrorObject[]), warnings: [] };
   }
-  return validateLessonRules(input as Lesson, options);
+  const lesson = input as Lesson;
+  const result = validateLessonRules(lesson, options);
+  // Repo-level asset existence check for picture_choice images (#282).
+  // Only runs when an assetExists callback is provided; single-lesson
+  // validation (no callback) keeps working unchanged.
+  if (options.assetExists) {
+    for (const issue of checkAssetIssues(lesson, options.assetExists)) {
+      if (issue.severity === "error") result.errors.push(issue);
+      else result.warnings.push(issue);
+    }
+    result.valid = result.errors.length === 0;
+  }
+  return result;
+}
+
+/** Repo-level check: picture_choice image ``src`` values must resolve to an
+ *  existing file, as proved by the ``assetExists`` callback. Single-lesson
+ *  validation (no callback) skips this. #282 */
+function checkAssetIssues(lesson: Lesson, assetExists: (src: string) => boolean): ValidationIssue[] {
+  const issues: ValidationIssue[] = [];
+  for (const [stepIndex, step] of lesson.steps.entries()) {
+    const exercise = step.exercise;
+    if (!exercise || exercise.type !== "picture_choice") continue;
+    const images = exercise.images;
+    if (!images) continue;
+    for (const [imgIndex, image] of images.entries()) {
+      const src = image.src;
+      if (!src || src.startsWith("data:") || src.startsWith("/") || /^[a-zA-Z]:\\/.test(src)) continue;
+      if (!assetExists(src)) {
+        issues.push(
+          err(
+            "E-ASSET-MISSING",
+            `/steps/${stepIndex}/exercise/images/${imgIndex}/src`,
+            `PICTURE_CHOICE image src '${src}' does not exist in the set directory`,
+            "picture_choice",
+            { path: src },
+          ),
+        );
+      }
+    }
+  }
+  return issues;
 }
 
 /**
