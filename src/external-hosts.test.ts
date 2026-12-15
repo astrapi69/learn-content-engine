@@ -447,6 +447,67 @@ describe("scanSite: around the nine forms", () => {
   });
 });
 
+describe("scanSite: the five missing fetch forms (#275)", () => {
+  it("reports a meta refresh without url=", () => {
+    const { findings } = scanSite(
+      siteWith({
+        "index.html": '<meta http-equiv="refresh" content="0; https://redirect.example/next">',
+      }),
+      "https://astrapi69.github.io",
+    );
+    expect(findings.map(describeFinding)).toEqual([
+      "index.html: <meta refresh> -> https://redirect.example/next",
+    ]);
+  });
+
+  it("reads a CSS url() with an escaped letter in the function name", () => {
+    const { findings } = scanSite(
+      siteWith({
+        "index.html": '<div style="background-image:u\\72l(https://cdn.example/hero.jpg)">',
+      }),
+      "https://astrapi69.github.io",
+    );
+    expect(findings.map(describeFinding)).toEqual([
+      'index.html: <div style> url() -> https://cdn.example/hero.jpg',
+    ]);
+  });
+
+  it("reads an @import with an escaped at-keyword", () => {
+    const { findings } = scanSite(
+      siteWith({
+        "index.html": '<style>@\\69mport "https://styles.example/a.css"</style>',
+      }),
+      "https://astrapi69.github.io",
+    );
+    expect(findings.map(describeFinding)).toEqual([
+      'index.html: css @import -> https://styles.example/a.css',
+    ]);
+  });
+
+  it("reads an SVG presentation attribute mask=", () => {
+    const { findings } = scanSite(
+      siteWith({
+        "index.html": '<svg mask="url(https://cdn.example/mask.svg)"><rect width="10" height="10"/></svg>',
+      }),
+      "https://astrapi69.github.io",
+    );
+    expect(findings.map(describeFinding)).toEqual([
+      'index.html: <svg mask> -> https://cdn.example/mask.svg',
+    ]);
+  });
+
+  it("reads a foreign image href inside an .svg loaded through <object data>", () => {
+    const root = siteWith({
+      "index.html": '<object data="foreign.svg"></object>',
+      "foreign.svg": '<svg><image href="https://cdn.example/img.png"/></svg>',
+    });
+    const { findings } = scanSite(root, "https://astrapi69.github.io");
+    expect(findings.map(describeFinding)).toEqual([
+      'foreign.svg: <image href> -> https://cdn.example/img.png',
+    ]);
+  });
+});
+
 describe("scripts/check-external-hosts.mjs (the CLI the Pages workflows run)", () => {
   const CLI = join(REPO_ROOT, "scripts/check-external-hosts.mjs");
 

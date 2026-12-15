@@ -19,7 +19,7 @@
  * clean one. The original passes an empty directory.
  */
 
-import { existsSync } from "node:fs";
+import { existsSync, statSync } from "node:fs";
 import { parseArgs } from "node:util";
 
 import { ALLOWED_HOSTS, describeFinding, scanSite, unallowed } from "./external-hosts-lib.mjs";
@@ -41,6 +41,11 @@ if (options.positionals.length !== 1) fail(`expected one site directory\n${USAGE
 
 const [root] = options.positionals;
 if (!existsSync(root)) fail(`${root} does not exist - assemble the site first (npm run docs:pages).`);
+try {
+  if (!statSync(root).isDirectory()) fail(`${root} is not a directory`);
+} catch {
+  fail(`${root} cannot be read - the run would prove nothing.`);
+}
 
 const { scanned, findings } = scanSite(root, options.values.origin);
 const pages = scanned.filter((file) => /\.html?$/i.test(file)).length;
