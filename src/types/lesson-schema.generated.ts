@@ -204,11 +204,11 @@ export type StableId1 = SlugId | null;
  */
 export type CardIds = string[];
 /**
- * FREE_TEXT: when true, an answer must match an ``accept`` entry in case (``I am Anna`` is right, ``i am Anna`` is wrong); when false (the default) case is not an error. Declare it only where the exercise teaches case, such as capitalisation. The rules follow it: ``accept`` and ``distractors`` are compared in case only when it is true (``E-FREETEXT-DISJOINT``). Schema 1.19, engine#242. Ignored by the other exercise types.
+ * FREE_TEXT and CLOZE in ``tiles`` mode: when true, an answer must match an ``accept`` entry in case (``I am Anna`` is right, ``i am Anna`` is wrong); when false (the default) case is not an error. Declare it only where the exercise teaches case, such as capitalisation. The rules follow it: ``accept`` and ``distractors`` are compared in case only when it is true (``E-FREETEXT-DISJOINT``, ``E-CLOZE-TILES-DISJOINT``). Schema 1.19, engine#242. Ignored by the other exercise types and cloze modes.
  */
 export type CaseSensitive = boolean;
 /**
- * CLOZE: ``type`` renders an ``<input>`` per blank, ``select`` renders a single-answer ``<select>`` per blank with options from ``distractors``, ``multiselect`` (#1195) renders a checkbox group of ``accept`` (all correct) + ``distractors`` for a 'select all that apply' question, ``tiles`` (#283) fills the blanks from a word bank of ``accept[0]`` per blank plus ``distractors``. Defaults to ``type`` when omitted on a CLOZE exercise. Phase 52D / v1.35.0; ``tiles`` Phase 62 / v1.46.0.
+ * CLOZE: ``type`` renders an ``<input>`` per blank, ``select`` renders a single-answer ``<select>`` per blank with options from ``distractors``, ``multiselect`` (#1195) renders a checkbox group of ``accept`` (all correct) + ``distractors`` for a 'select all that apply' question, ``tiles`` fills the blanks from a word bank of the first ``accept`` entry of each blank plus ``distractors``, a blank being correct when its tile is any of its ``accept`` entries. Defaults to ``type`` when omitted on a CLOZE exercise. Phase 52D / v1.35.0.
  */
 export type ClozeMode = ("type" | "select" | "multiselect" | "tiles") | null;
 /**

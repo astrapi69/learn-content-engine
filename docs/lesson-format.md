@@ -24,7 +24,7 @@ The canonical schema ships in the package at
   - [picture_choice](#picture_choice)
   - [free_text](#free_text)
   - [word_tiles](#word_tiles)
-  - [cloze](#cloze) (`type`, `select`, `multiselect`)
+  - [cloze](#cloze) (`type`, `select`, `multiselect`, `tiles`)
   - [multiple_choice](#multiple_choice)
   - [direction](#direction)
 - [Manifest format](#manifest-format)
@@ -621,7 +621,7 @@ order.
 
 ### cloze
 
-Cloze has three modes, selected by `cloze_mode` (defaults to `type`).
+Cloze has four modes, selected by `cloze_mode` (defaults to `type`).
 
 **`type`**: one `<input>` per blank. Requires a `sentence` with visible `___`
 markers and a `blanks` array. The **blanks rule**: the number of `___` markers
@@ -699,6 +699,48 @@ and `distractors` the wrong ones. The two lists must be non-empty and
         "sentence": "Which of these are prime numbers?",
         "accept": ["2", "3", "5"],
         "distractors": ["4", "6"]
+      }
+    }
+  ]
+}
+```
+
+**`tiles`**: the blanks are filled from a word bank. Requires `sentence` +
+`blanks` (same marker rule). The bank holds the first `accept` entry of each
+blank plus `distractors`, shuffled by the consumer; a tap fills the next empty
+blank, and a blank is correct when its tile is any of its `accept` entries.
+A distractor must not also be an accepted answer of any blank
+(`E-CLOZE-TILES-DISJOINT`, compared after trimming and in case only with
+`case_sensitive`). Without distractors the bank holds exactly the answers and
+the task reduces to ordering them (`W-CLOZE-TILES-NO-DISTRACTORS`). Two blanks
+with the same answer are valid: the bank carries the tile twice. With inline
+`examples` it makes a pattern drill: worked sentences first, then one sentence
+in the same pattern. The author picks the form through `cloze_mode`.
+
+```json
+{
+  "id": "cloze-pattern-drill",
+  "title": "Wohin gehst du?",
+  "steps": [
+    {
+      "id": "s1",
+      "type": "exercise",
+      "exercise": {
+        "id": "c1",
+        "type": "cloze",
+        "cloze_mode": "tiles",
+        "prompt": "Complete the sentence in the same pattern.",
+        "examples": [
+          { "content": "Ich gehe ins Kino." },
+          { "content": "Ich gehe in die Schule." },
+          { "content": "Ich gehe zum Arzt." }
+        ],
+        "sentence": "Ich ___ ___ Bahnhof.",
+        "blanks": [
+          { "accept": ["gehe"] },
+          { "accept": ["zum"] }
+        ],
+        "distractors": ["geht", "zur", "ins"]
       }
     }
   ]

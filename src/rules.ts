@@ -236,20 +236,14 @@ function checkFreeText(exercise: Exercise, path: string, issues: ValidationIssue
 }
 
 /**
- * engine#237: an accepted answer must not also be a distractor, or the
- * renderer's fallback pool offers a correct answer as a wrong one. Compared
- * after trimming. Case counts only where the exercise declares
- * ``case_sensitive`` (engine#242): without it a consumer grades without case,
- * so a distractor that differs from an answer only in case would be graded
- * correct. ``shared`` names each answer once, as ``accept`` writes it.
+ * The accepted answers that are also distractors, each named once, as
+ * ``accept`` writes it (trimmed). Compared after trimming; case counts only
+ * where the exercise declares ``case_sensitive`` (engine#242): without it a
+ * consumer grades without case, so a distractor that differs from an answer
+ * only in case would be graded correct. Shared by ``E-FREETEXT-DISJOINT`` and
+ * ``E-CLOZE-TILES-DISJOINT``.
  */
-function checkFreeTextDisjoint(
-  accept: string[],
-  distractors: string[],
-  caseSensitive: boolean,
-  path: string,
-  issues: ValidationIssue[],
-): void {
+function sharedAnswers(accept: readonly string[], distractors: readonly string[], caseSensitive: boolean): string[] {
   const key = (answer: string): string => {
     const trimmed = answer.trim();
     return caseSensitive ? trimmed : trimmed.normalize("NFC").toLowerCase();
@@ -260,7 +254,21 @@ function checkFreeTextDisjoint(
     const answerKey = key(answer);
     if (wrong.has(answerKey) && !sharedByKey.has(answerKey)) sharedByKey.set(answerKey, answer.trim());
   }
-  const shared = [...sharedByKey.values()];
+  return [...sharedByKey.values()];
+}
+
+/**
+ * engine#237: an accepted answer must not also be a distractor, or the
+ * renderer's fallback pool offers a correct answer as a wrong one.
+ */
+function checkFreeTextDisjoint(
+  accept: string[],
+  distractors: string[],
+  caseSensitive: boolean,
+  path: string,
+  issues: ValidationIssue[],
+): void {
+  const shared = sharedAnswers(accept, distractors, caseSensitive);
   if (shared.length === 0) return;
   issues.push(
     err(
@@ -390,28 +398,49 @@ function checkCloze(exercise: Exercise, path: string, issues: ValidationIssue[])
       );
     }
   }
-  if (exercise.cloze_mode === "tiles") {
-    const distractors = exercise.distractors ?? [];
-    if (distractors.length === 0) {
-      issues.push(
-        warn("W-CLOZE-TILES-NO-DISTRACTORS", path, "CLOZE tiles has no distractors; the word bank holds exactly the answers and the task reduces to ordering them", "cloze"),
-      );
-    }
-    const accepted = new Set(blanks.flatMap((blank) => blank.accept.map((a) => a.trim())));
-    const normalizedDistractors = distractors.map((d) => d.trim());
-    const shared = normalizedDistractors.filter((d) => accepted.has(d));
-    if (shared.length > 0) {
-      issues.push(
-        err(
-          "E-CLOZE-TILES-DISJOINT",
-          path,
-          `CLOZE tiles has a distractor that is also an accepted answer of a blank: ${JSON.stringify(shared)}`,
-          "cloze",
-          { shared },
-        ),
-      );
-    }
+  if (exercise.cloze_mode === "tiles") checkClozeTiles(exercise, blanks, path, issues);
+}
+
+/**
+ * engine#283: ``tiles`` fills the blanks from a word bank, the first accepted
+ * answer of each blank plus ``distractors``. A distractor that is also an
+ * accepted answer of any blank would be a correct tile offered as a wrong
+ * one; without distractors the bank holds exactly the answers and the task
+ * reduces to ordering them. Two blanks with the same answer stay valid: the
+ * bank carries the tile twice.
+ */
+function checkClozeTiles(
+  exercise: Exercise,
+  blanks: readonly { accept: string[] }[],
+  path: string,
+  issues: ValidationIssue[],
+): void {
+  const distractors = exercise.distractors ?? [];
+  if (distractors.length === 0) {
+    issues.push(
+      warn(
+        "W-CLOZE-TILES-NO-DISTRACTORS",
+        path,
+        "CLOZE tiles has no distractors; the word bank holds exactly the answers and the task reduces to ordering them",
+        "cloze",
+      ),
+    );
   }
+  const shared = sharedAnswers(
+    blanks.flatMap((blank) => blank.accept),
+    distractors,
+    exercise.case_sensitive === true,
+  );
+  if (shared.length === 0) return;
+  issues.push(
+    err(
+      "E-CLOZE-TILES-DISJOINT",
+      path,
+      `CLOZE tiles has a distractor that is also an accepted answer of a blank: ${JSON.stringify(shared)}`,
+      "cloze",
+      { shared },
+    ),
+  );
 }
 
 function checkMultipleChoice(exercise: Exercise, path: string, issues: ValidationIssue[]): void {
