@@ -100,7 +100,7 @@ export type Description = string | null;
  */
 export type Domain = string | null;
 /**
- * Rough wall-clock estimate. Surfaced in the Set Browser so the user can pick a lesson that fits the time they have. Above the quality maximum (``maxEstimatedMinutes`` in ``quality-rules.json``) the quality check asks for a ``length_justification``.
+ * Rough wall-clock estimate. Surfaced in the Set Browser so the user can pick a lesson that fits the time they have. Above the quality maximum (``maxEstimatedMinutes`` in ``quality-rules.json``) ``validateLesson`` warns ``W-LESSON-LENGTH`` unless the lesson carries a ``length_justification``.
  */
 export type EstimatedMinutes = number;
 /**
@@ -108,7 +108,7 @@ export type EstimatedMinutes = number;
  */
 export type SlugId1 = string;
 /**
- * Why the lesson is longer than the quality maximum (``maxEstimatedMinutes`` in ``quality-rules.json``) and stays one unit, for example a dialogue that cannot be split without losing its end. Without it, or with only whitespace, the quality check reports ``E-QUALITY-LENGTH`` for a lesson whose ``estimated_minutes`` is above the maximum. Read by the quality check (``validateLessonQuality``), never by ``validateLesson``: it does not change whether a lesson is valid.
+ * Why the lesson is longer than the quality maximum (``maxEstimatedMinutes`` in ``quality-rules.json``) and stays one unit, for example a dialogue that cannot be split without losing its end. Without it, or with only whitespace, ``validateLesson`` warns ``W-LESSON-LENGTH`` for a lesson whose ``estimated_minutes`` is above the maximum. Read by that lint only: it does not change whether a lesson is valid.
  */
 export type LengthJustification = string | null;
 /**

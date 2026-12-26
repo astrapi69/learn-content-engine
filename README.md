@@ -133,7 +133,7 @@ The gap analysis behind this list is
 | `evaluateExpression` | fn | evaluate a computed variable's expression with values for its names, on the parser the validator uses |
 | `gradeFor` | fn | a lesson run's percent under its set's `evaluation` block: `passed` against `pass_percent` (inclusive) and, under `grades`, the row with the highest `min_percent` the run reaches; the consumer computes the unrounded percent ([evaluation](docs/lesson-format.md#evaluation)) |
 | `QUALITY_MINIMUMS` | const | the minimums of `schema/quality-rules.json` that `validateLessonQuality` applies |
-| `QUALITY_MAXIMUMS` | const | the maximums of `schema/quality-rules.json` that `validateLessonQuality` applies: `maxEstimatedMinutes`, above which a lesson needs a `length_justification` ([maximum lesson length](docs/lesson-format.md#the-maximum-lesson-length)) |
+| `QUALITY_MAXIMUMS` | const | the maximums of `schema/quality-rules.json`: `maxEstimatedMinutes`, above which a lesson needs a `length_justification` or `validateLesson` warns `W-LESSON-LENGTH` ([maximum lesson length](docs/lesson-format.md#the-maximum-lesson-length)) |
 | `RENAMED_RULE_IDS` | const | every retired rule id mapped to the id its rule carries now; a rule id's prefix carries its tier, so a raise or lowering renames it ([Rule catalog](docs/lesson-format.md#rule-catalog)) |
 | `currentRuleId` | fn | the id a rule carries now: `id` itself, or for a retired id the one it was renamed to; for a mirror or an accepted-warnings list keyed on full ids |
 | `collectStableIds` | fn | set-wide `stable_id` view over several lessons: total count + duplicates with locations (the cross-lesson half the schema cannot see) |
@@ -168,8 +168,8 @@ The gap analysis behind this list is
 
 The bundled JSON-Schema ships too, so a content repo can mirror against it
 directly: `import schema from "learn-content-engine/schema/lesson.schema.json"`.
-The same holds for `quality-rules.json` (the numbers `validateLessonQuality`
-applies) and `grading-presets.json` (the
+The same holds for `quality-rules.json` (the numbers `validateLessonQuality` and the
+`W-LESSON-LENGTH` lint apply) and `grading-presets.json` (the
 [grading presets](docs/lesson-format.md#grading-presets) catalog).
 
 Two subpath entries sit next to the package root:

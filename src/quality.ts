@@ -1,5 +1,5 @@
 /**
- * The quality rules of a lesson (engine#185, engine#285): the threshold for publishing
+ * The quality rules of a lesson (engine#185): the threshold for publishing
  * and sharing it, kept apart from validity.
  *
  * ``validateLesson`` answers whether a lesson is well-formed; a consumer that
@@ -18,7 +18,7 @@
  * No ajv and no ``node:*`` (the ``learn-content-engine/rules`` entry exports
  * this module): the input must already have the schema's shape.
  */
-import { err, splitIssues, type ValidationIssue, type ValidationResult } from "./issues.js";
+import { err, splitIssues, warn, type ValidationIssue, type ValidationResult } from "./issues.js";
 import type { Exercise, Lesson, LessonPurpose } from "./types/lesson-schema.generated.js";
 
 /** The shared quality minimums: the ``min*`` numbers of
@@ -34,7 +34,9 @@ export const QUALITY_MINIMUMS = {
 
 /** The shared quality maximums: the ``max*`` numbers of
  *  ``schema/quality-rules.json``, kept apart from ``QUALITY_MINIMUMS`` so that
- *  its consumers see the same five numbers as before (engine#285). */
+ *  its consumers see the same five numbers as before (engine#285). The
+ *  maximum lesson length is an author lint (``lessonLengthIssues``), not a
+ *  quality shortfall. */
 export const QUALITY_MAXIMUMS = {
   maxEstimatedMinutes: 18,
 } as const;
@@ -101,21 +103,25 @@ function lessonCountIssues(lesson: Lesson, exercises: LocatedExercise[]): Valida
   return issues;
 }
 
-/** The maximum lesson length (engine#285): a lesson whose estimate is above
+/** The maximum lesson length (engine#285) as the author lint
+ *  ``W-LESSON-LENGTH``: a lesson whose estimate is above
  *  ``maxEstimatedMinutes`` says why in ``length_justification``. It holds for
  *  every purpose. A lesson without an estimate has the schema default, below
- *  the maximum, so it is never reported. */
-function lengthIssues(lesson: Lesson): ValidationIssue[] {
+ *  the maximum, so it is never reported. A warning, not a quality shortfall:
+ *  lessons above the maximum were published long before the rule, and each
+ *  repository decides when the warning blocks its own gate. ``validateLesson``
+ *  reports it through ``validateLessonRules``. */
+export function lessonLengthIssues(lesson: Lesson): ValidationIssue[] {
   const minutes = lesson.estimated_minutes;
   const max = QUALITY_MAXIMUMS.maxEstimatedMinutes;
   if (minutes === undefined || minutes <= max) return [];
   if ((lesson.length_justification ?? "").trim() !== "") return [];
   return [
-    err(
-      "E-QUALITY-LENGTH",
+    warn(
+      "W-LESSON-LENGTH",
       "/estimated_minutes",
       `lesson takes ${minutes} minutes; above ${max} it needs a length_justification that says why it stays one unit`,
-      ANCHOR,
+      "the-maximum-lesson-length",
       { minutes, max },
     ),
   ];
@@ -147,8 +153,9 @@ function exerciseIssues(located: LocatedExercise, cardIds: ReadonlySet<string>):
  * The minimums (``QUALITY_MINIMUMS``) are keyed to its ``purpose``: every
  * minimum for ``practice`` (the default), neither the exercise nor the
  * exercise-type minimum for ``bridge``, no exercise-type minimum for ``quiz``.
- * The maximum lesson length (``QUALITY_MAXIMUMS``) holds for every purpose and
- * is lifted by a ``length_justification``. Returns ``{ valid, errors, warnings }``
+ * The maximum lesson length (``QUALITY_MAXIMUMS``) is not checked here: it is
+ * the author lint ``W-LESSON-LENGTH`` of ``validateLesson``
+ * (``lessonLengthIssues``). Returns ``{ valid, errors, warnings }``
  * where ``errors`` are the shortfalls and ``warnings`` is always empty; the
  * consumer decides whether a shortfall blocks. A ``matching`` with
  * ``from_cards`` counts the pairs parsing derives, so a parsed lesson gets the
@@ -160,7 +167,6 @@ export function validateLessonQuality(lesson: Lesson): ValidationResult {
   const cardIds = new Set((lesson.cards ?? []).map((card) => card.id));
   return splitIssues([
     ...lessonCountIssues(lesson, exercises),
-    ...lengthIssues(lesson),
     ...exercises.flatMap((located) => exerciseIssues(located, cardIds)),
   ]);
 }

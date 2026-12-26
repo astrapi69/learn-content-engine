@@ -492,9 +492,9 @@ const CASES: ParamCase[] = [
     params: { count: 2, min: 3 },
   },
   {
-    id: "E-QUALITY-LENGTH",
+    id: "W-LESSON-LENGTH",
     label: "a 19-minute lesson without a length_justification",
-    issues: () => quality({ ...lesson([theoryStep]), estimated_minutes: 19 }),
+    issues: () => all({ ...lesson([theoryStep]), estimated_minutes: 19 }),
     path: "/estimated_minutes",
     params: { minutes: 19, max: 18 },
   },

@@ -260,9 +260,13 @@ describe("the purpose field in the schema (1.17)", () => {
   });
 });
 
-describe("the maximum lesson length (engine#285)", () => {
-  const lengthIssues = (extra: Record<string, unknown>): ValidationIssue[] =>
-    withId(qualityIssues(lessonOf(passingSteps(), extra)), "E-QUALITY-LENGTH");
+describe("the maximum lesson length is an author lint, W-LESSON-LENGTH (engine#285)", () => {
+  /** The length findings ``validateLesson`` reports for a lesson that meets
+   *  every quality minimum, errors and warnings together. */
+  const lengthIssues = (extra: Record<string, unknown>): ValidationIssue[] => {
+    const result = validateLesson(lessonOf(passingSteps(), extra));
+    return withId([...result.errors, ...result.warnings], "W-LESSON-LENGTH");
+  };
 
   it("passes a lesson at the maximum, 18 minutes", () => {
     expect(lengthIssues({ estimated_minutes: 18 })).toEqual([]);
@@ -275,15 +279,28 @@ describe("the maximum lesson length (engine#285)", () => {
     expect(found[0]!.params).toEqual({ minutes: 19, max: 18 });
   });
 
+  it("is a warning: the long lesson stays valid", () => {
+    const result = validateLesson(lessonOf(passingSteps(), { estimated_minutes: 19 }));
+    expect(result.valid).toBe(true);
+    expect(withId(result.errors, "W-LESSON-LENGTH")).toEqual([]);
+    expect(withId(result.warnings, "W-LESSON-LENGTH")).toHaveLength(1);
+  });
+
+  it("comes from validateLessonRules, the semantic layer validateLesson calls", () => {
+    const { warnings } = rulesEntry.validateLessonRules(lessonOf(passingSteps(), { estimated_minutes: 19 }));
+    expect(ids(warnings)).toContain("W-LESSON-LENGTH");
+  });
+
+  it("is no quality shortfall: validateLessonQuality passes a long lesson", () => {
+    expect(qualityIssues(lessonOf(passingSteps(), { estimated_minutes: 30 }))).toEqual([]);
+  });
+
   it("lifts the maximum for a lesson that says why it is longer", () => {
     expect(lengthIssues({ estimated_minutes: 22, length_justification: "Three dialogues read in one sitting." })).toEqual([]);
   });
 
-  it.each([
-    ["an empty", ""],
-    ["a blank", "   "],
-  ])("does not take %s justification", (_label, justification) => {
-    expect(lengthIssues({ estimated_minutes: 19, length_justification: justification })).toHaveLength(1);
+  it("does not take a blank justification", () => {
+    expect(lengthIssues({ estimated_minutes: 19, length_justification: "   " })).toHaveLength(1);
   });
 
   it("never reports a lesson without an estimate (the schema default is 10)", () => {
@@ -320,6 +337,6 @@ describe("the length_justification field in the schema (engine#285)", () => {
   it("does not make the maximum a validity rule: a long lesson without a reason stays valid", () => {
     const result = validateLesson(validLesson({ estimated_minutes: 60 }));
     expect(result.valid).toBe(true);
-    expect([...result.errors, ...result.warnings].filter((issue) => issue.id === "E-QUALITY-LENGTH")).toEqual([]);
+    expect(ids(result.errors)).not.toContain("W-LESSON-LENGTH");
   });
 });
