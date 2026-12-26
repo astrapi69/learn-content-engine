@@ -138,10 +138,10 @@ ships `python/lce_schema.py` for exactly that, so both validators apply the
 same rule rather than one of them merely surviving it.
 
 This is exactly the regex the reference consumer
-([adaptive-learner](https://github.com/astrapi69/adaptive-learner)) applies on
-import; a lesson whose ids fail it is silently skipped there, so the engine
-rejects it up front instead of letting a schema-conforming generator produce
-content the app throws away. `card.tags` enforces the same rule as a hard
+([adaptive-learner](https://github.com/astrapi69/adaptive-learner)) applies
+when it imports a lesson file. When engine#105 was filed, a lesson whose ids
+failed it was silently skipped there; the engine rejects it up front instead
+of letting a schema-conforming generator produce content the app throws away. `card.tags` enforces the same rule as a hard
 pattern since schema 1.11 (engine#108; the interim `W-ID-NOT-SLUG` warning
 tier retired with it, because the published corpus is clean and a lint that
 runs only on structurally valid input could never fire again).
@@ -1004,7 +1004,13 @@ nothing else. v1.20 is a description-only edit again (engine#277, the
 1.19, against this rule, and 0.42.2 gives it its number. Since 0.42.2 a
 ledger test enforces the rule in both directions (engine#279,
 `src/schema-version-ledger.test.ts`): content that changes under an
-unchanged number fails, and so does a number that rises without a change. When comparing your pin
+unchanged number fails, and so does a number that rises without a change.
+v1.21 (engine#283) adds a cloze mode, `tiles`; v1.22 (engine#285) a lesson
+field, `length_justification`; v1.23 (engine#281) is description-only: the
+manifest's `schema_version` and the root manifest, `assets`, `size_kb`,
+`tags` and `SlugId` stop describing a consumer's internals that were not or
+no longer true. None of the three changes the manifest's field set, so
+`schema_version`'s default stays at `1.7`. When comparing your pin
 against a new engine release, `x-schema-version` tells you the schema
 DEFINITION moved; `schema_version` tells you whether your MANIFESTS need a
 field update.
