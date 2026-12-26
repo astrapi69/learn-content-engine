@@ -675,7 +675,7 @@ function invisibleCharParams(findings: readonly InvisibleCharFinding[]): Record<
 function checkInvisibleChars(lesson: Lesson, issues: ValidationIssue[]): void {
   const findings = findInvisibleChars(lesson);
   const description = describeInvisibleChars(findings);
-  if (description) issues.push(warn("W-INVISIBLE-CHAR", "", description, "author-lints", invisibleCharParams(findings)));
+  if (description) issues.push(warn("W-INVISIBLE-CHAR", "", description, "warnings-advise-never-block", invisibleCharParams(findings)));
 }
 
 /** Semantic + lint pass. Assumes the input is already structurally valid (so the
