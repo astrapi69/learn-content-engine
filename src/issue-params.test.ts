@@ -2,7 +2,7 @@ import { describe, it, expect } from "vitest";
 
 import { validateLessonQuality } from "./quality.js";
 import { lessonIdOrderingIssues } from "./set-ordering.js";
-import { ISSUE_EMITTING_SOURCES, readSource } from "./test-support/emitters.js";
+import { ISSUE_EMITTING_SOURCES, readSource, splitTopLevel } from "./test-support/emitters.js";
 import type { Lesson } from "./types/lesson-schema.generated.js";
 import { validateLesson, validateManifest, validateManifestPair, type ValidationIssue } from "./validate.js";
 
@@ -595,75 +595,6 @@ const EXEMPT = new Set(["E-SCHEMA"]);
 /** Argument positions per constructor: the message, and params when passed. */
 const MESSAGE_ARG = { err: 2, warn: 2, makeIssue: 3, error: 2 } as const;
 const PARAMS_ARG = { err: 4, warn: 4, makeIssue: 5, error: 3 } as const;
-
-type Frame = { kind: "code"; depth: number } | { kind: "string"; quote: string } | { kind: "template" };
-
-/**
- * Walk `text` from `from` and split it at top-level commas until the bracket
- * that closes the starting level. Aware of strings, template literals and
- * `${...}` expressions nested inside them, so a `)` or `,` inside a message
- * never ends an argument. Returns the pieces and the index after the closer.
- */
-function splitTopLevel(text: string, from: number): { parts: string[]; end: number } {
-  const stack: Frame[] = [{ kind: "code", depth: 0 }];
-  const parts: string[] = [];
-  let current = "";
-  for (let i = from; i < text.length; i++) {
-    const char = text[i]!;
-    const top = stack[stack.length - 1]!;
-    if (top.kind === "string" || top.kind === "template") {
-      current += char;
-      if (char === "\\") {
-        current += text[++i] ?? "";
-        continue;
-      }
-      if (top.kind === "string" && char === top.quote) stack.pop();
-      else if (top.kind === "template" && char === "`") stack.pop();
-      else if (top.kind === "template" && char === "$" && text[i + 1] === "{") {
-        current += "{";
-        i++;
-        stack.push({ kind: "code", depth: 0 });
-      }
-      continue;
-    }
-    if (char === '"' || char === "'") {
-      stack.push({ kind: "string", quote: char });
-      current += char;
-      continue;
-    }
-    if (char === "`") {
-      stack.push({ kind: "template" });
-      current += char;
-      continue;
-    }
-    if ("([{".includes(char)) {
-      top.depth++;
-      current += char;
-      continue;
-    }
-    if (")]}".includes(char)) {
-      if (top.depth === 0 && stack.length === 1) {
-        if (current.trim()) parts.push(current.trim());
-        return { parts, end: i + 1 };
-      }
-      if (top.depth === 0 && char === "}") {
-        stack.pop();
-        current += char;
-        continue;
-      }
-      top.depth--;
-      current += char;
-      continue;
-    }
-    if (char === "," && top.depth === 0 && stack.length === 1) {
-      parts.push(current.trim());
-      current = "";
-      continue;
-    }
-    current += char;
-  }
-  throw new Error("unterminated argument list");
-}
 
 const CONSTANT_MESSAGE = [/^"(?:[^"\\]|\\.)*"$/, /^'(?:[^'\\]|\\.)*'$/, /^`(?:[^`\\$]|\\.|\$(?!\{))*`$/, /^[A-Z][A-Z0-9_]*$/];
 const isConstantMessage = (message: string): boolean => CONSTANT_MESSAGE.some((form) => form.test(message));

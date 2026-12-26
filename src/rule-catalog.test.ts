@@ -4,7 +4,8 @@ import { fileURLToPath } from "node:url";
 
 import { describe, it, expect } from "vitest";
 
-import { ISSUE_EMITTING_SOURCES, emittersReachedFrom, reachableModules } from "./test-support/emitters.js";
+import { ISSUE_EMITTING_SOURCES, emittersReachedFrom, reachableModules, splitTopLevel } from "./test-support/emitters.js";
+import { headingSlugs } from "./test-support/headings.js";
 
 /**
  * Every stable rule id emitted by the validator must be documented in the
@@ -107,5 +108,71 @@ describe("rule ids named in prose still exist", () => {
     // gate that cannot fail.
     const seeded = "the validator emits `W-RENAMED-AWAY` for this case";
     expect(ruleIdsNamedIn(seeded).filter((id) => !known.has(id))).toEqual(["W-RENAMED-AWAY"]);
+  });
+});
+
+/**
+ * Every issue carries a ``docAnchor`` into docs/lesson-format.md, and a
+ * consumer renders it as a link. Nothing compared the anchors with the
+ * headings: W-INVISIBLE-CHAR pointed at ``#author-lints``, a heading the file
+ * never had. The scan reads the anchor argument of every issue constructor
+ * call in the emitting sources, a string literal or a constant of the same
+ * file holding one, and fails closed on an anchor it cannot resolve.
+ */
+const ANCHOR_ARG = { err: 3, warn: 3, makeIssue: 4 } as const;
+
+interface AnchorSite {
+  where: string;
+  anchor: string | null;
+}
+
+/** The anchor every issue constructor call in ``source`` passes, resolved. */
+function anchorSites(source: string, file: string): AnchorSite[] {
+  const constants = new Map(
+    [...source.matchAll(/^const ([A-Z][A-Z0-9_]*) = "([^"]*)";$/gm)].map((match) => [match[1]!, match[2]!] as const),
+  );
+  const resolve = (argument: string | undefined): string | null => {
+    const literal = /^"([^"]*)"$/.exec(argument ?? "");
+    if (literal) return literal[1]!;
+    return constants.get(argument ?? "") ?? null;
+  };
+  return [...source.matchAll(/\b(err|warn|makeIssue)\s*\(/g)].map((match) => {
+    const kind = match[1] as keyof typeof ANCHOR_ARG;
+    const { parts } = splitTopLevel(source, match.index + match[0].length);
+    const line = source.slice(0, match.index).split("\n").length;
+    return { where: `${file}:${line}`, anchor: resolve(parts[ANCHOR_ARG[kind]]) };
+  });
+}
+
+/** The sites whose anchor is unresolvable or names no heading. */
+const unresolvedAnchors = (sites: readonly AnchorSite[], headings: ReadonlySet<string>): string[] =>
+  sites
+    .filter((site) => site.anchor === null || !headings.has(site.anchor))
+    .map((site) => `${site.where} -> ${site.anchor ?? "(not a literal or a constant)"}`);
+
+describe("every docAnchor names a heading of lesson-format.md", () => {
+  const headings = headingSlugs(fileURLToPath(new URL("../docs/lesson-format.md", import.meta.url)));
+  const sites = ISSUE_EMITTING_SOURCES.flatMap((file) => anchorSites(read(file), file));
+
+  it("reads the constructor calls and the headings (the scan is not blind)", () => {
+    expect(sites.length).toBeGreaterThan(50);
+    expect(headings.size).toBeGreaterThan(30);
+  });
+
+  it("resolves every anchor to a heading", () => {
+    expect(unresolvedAnchors(sites, headings)).toEqual([]);
+  });
+
+  it("catches a missing heading and an anchor it cannot read", () => {
+    const seeded = [
+      'issues.push(warn("W-SEED", path, "message", "no-such-heading"));',
+      'issues.push(err("E-SEED", path, "message", anchorFor(path)));',
+      'const ANCHOR = "cards";',
+      'issues.push(warn("W-OK", path, "message", ANCHOR));',
+    ].join("\n");
+    expect(unresolvedAnchors(anchorSites(seeded, "seed.ts"), new Set(["cards"]))).toEqual([
+      "seed.ts:1 -> no-such-heading",
+      "seed.ts:2 -> (not a literal or a constant)",
+    ]);
   });
 });

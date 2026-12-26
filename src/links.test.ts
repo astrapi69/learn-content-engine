@@ -4,6 +4,8 @@ import { fileURLToPath } from "node:url";
 
 import { describe, it, expect } from "vitest";
 
+import { headingSlugs } from "./test-support/headings.js";
+
 /**
  * Internal-link consistency across the docs. Every relative markdown link in the
  * README, CHANGELOG, CONTRIBUTING and EVERY markdown file under docs/ (blog
@@ -28,22 +30,6 @@ const markdownUnder = (dir: string): string[] =>
   });
 
 const DOC_FILES = ["README.md", "CHANGELOG.md", "CONTRIBUTING.md", ...markdownUnder("docs")];
-
-/** GitHub-style heading slug. */
-const slugify = (heading: string): string =>
-  heading
-    .trim()
-    .toLowerCase()
-    .replace(/[^\w\s-]/g, "")
-    .replace(/\s+/g, "-");
-
-const headingSlugs = (absPath: string): Set<string> => {
-  const slugs = new Set<string>();
-  for (const match of readFileSync(absPath, "utf8").matchAll(/^#{1,6}\s+(.+?)\s*$/gm)) {
-    slugs.add(slugify(match[1]!));
-  }
-  return slugs;
-};
 
 const isExternal = (target: string): boolean => /^(https?:|mailto:|tel:|#!|\/\/)/.test(target);
 
