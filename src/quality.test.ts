@@ -4,7 +4,7 @@ import { fileURLToPath } from "node:url";
 import { describe, it, expect } from "vitest";
 
 import { parseLesson } from "./content-engine.js";
-import { QUALITY_MINIMUMS, validateLessonQuality } from "./quality.js";
+import { QUALITY_MAXIMUMS, QUALITY_MINIMUMS, validateLessonQuality } from "./quality.js";
 import * as rulesEntry from "./rules.js";
 import type { Lesson } from "./types/lesson-schema.generated.js";
 import { validateLesson, type ValidationIssue } from "./validate.js";
@@ -110,12 +110,13 @@ describe("happy path", () => {
     const file = JSON.parse(
       readFileSync(fileURLToPath(new URL("../schema/quality-rules.json", import.meta.url)), "utf8"),
     ) as { rules: Record<string, number> };
-    expect(QUALITY_MINIMUMS).toEqual(file.rules);
+    expect({ ...QUALITY_MINIMUMS, ...QUALITY_MAXIMUMS }).toEqual(file.rules);
   });
 
   it("is reachable through the rules entry, next to validateLessonRules", () => {
     expect(rulesEntry.validateLessonQuality).toBe(validateLessonQuality);
     expect(rulesEntry.QUALITY_MINIMUMS).toBe(QUALITY_MINIMUMS);
+    expect(rulesEntry.QUALITY_MAXIMUMS).toBe(QUALITY_MAXIMUMS);
   });
 });
 

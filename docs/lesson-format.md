@@ -93,8 +93,9 @@ Everything else is optional.
 | `target_language` | string \| null | BCP-47 code of the language taught. Usually inherited from the set; a standalone export may carry its own. |
 | `source_language` | string \| null | BCP-47 code of the language the learner already speaks. |
 | `domain` | string \| null | Content domain (`language`, `psychology`, `programming`, ...). Inherited from the set when absent. |
-| `estimated_minutes` | integer | 1-240, default 10. |
+| `estimated_minutes` | integer | 1-240, default 10. Above the [maximum lesson length](#the-maximum-lesson-length) the quality check asks for a `length_justification`. |
 | `purpose` | string | What the lesson is for: `practice` (default), `bridge` or `quiz` (schema 1.17; what `bridge` lifts widened in 1.18). Selects the [quality minimums](#quality-minimums); never changes validity. |
+| `length_justification` | string \| null | 1-500 characters: why a lesson above the [maximum lesson length](#the-maximum-lesson-length) stays one unit. Read by the quality check only; never changes validity. |
 | `resources` | array \| null | Optional supplementary media ({`type`, `title`, `url`, ...}). |
 | `contributed_by`, `contributed_at` | string \| null | Optional author credit. |
 | `variation_of`, `variation_note` | string \| null | Marks a lesson as a variation of another. |
@@ -1345,6 +1346,22 @@ requirement those versions placed on `free_text` and `picture_choice` has no
 counterpart here: a `picture_choice`'s distractors are its images not marked
 correct, and `free_text` is graded against `accept` alone.
 
+### The maximum lesson length
+
+The same check holds a maximum (engine#285): `maxEstimatedMinutes` of
+`schema/quality-rules.json`, 18 minutes, exported as `QUALITY_MAXIMUMS`. A
+lesson whose `estimated_minutes` is above it says in `length_justification`
+why it stays one unit; without one, or with only whitespace, the check reports
+`E-QUALITY-LENGTH` at `/estimated_minutes`. Long lessons stay allowed; the
+reason is what the rule asks for. It holds for every purpose. A lesson without
+`estimated_minutes` has the schema default 10 and is never reported.
+
+The number comes from the content: over 659 lessons in ten content
+repositories (2026-12-10) the median estimate was 14 minutes and the 90th
+percentile 17, so 18 flags the longest 35 lessons, about five percent. A consumer that packs
+lessons into a daily budget can then plan a lesson above it as one unit,
+knowing why it is long.
+
 ## Rule catalog
 
 `validateLesson` returns `{ valid, errors, warnings }`. **Errors** block (`valid`
@@ -1460,6 +1477,7 @@ decides whether they block.
 | `E-QUALITY-THEORY` | The lesson has fewer theory steps than `minTheorySteps`. |
 | `E-QUALITY-FREETEXT-ACCEPTS` | A `free_text` has fewer accepted answers than `minFreeTextAccepts`. |
 | `E-QUALITY-MATCHING-PAIRS` | A `matching` has fewer pairs than `minMatchingPairs`; with `from_cards`, the pairs parsing derives. |
+| `E-QUALITY-LENGTH` | The lesson's `estimated_minutes` is above `maxEstimatedMinutes` and it carries no `length_justification`, or one of only whitespace ([maximum lesson length](#the-maximum-lesson-length)). Every purpose. |
 
 ### Issue parameters
 
@@ -1502,6 +1520,7 @@ an extension's issues, whose paths are relative to its exercise
 | `E-MATCH-DUP-LEFT` | `term` (as first written), `positions` (1-based) |
 | `E-QUALITY-EXERCISES` | `count`, `min` |
 | `E-QUALITY-FREETEXT-ACCEPTS` | `count`, `min` |
+| `E-QUALITY-LENGTH` | `minutes`, `max` |
 | `E-QUALITY-MATCHING-PAIRS` | `count`, `min` |
 | `E-QUALITY-THEORY` | `count`, `min` |
 | `E-QUALITY-TYPES` | `count`, `min`, `types` (the types found, sorted) |

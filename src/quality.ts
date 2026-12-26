@@ -1,5 +1,5 @@
 /**
- * The quality minimums of a lesson (engine#185): the threshold for publishing
+ * The quality rules of a lesson (engine#185, engine#285): the threshold for publishing
  * and sharing it, kept apart from validity.
  *
  * ``validateLesson`` answers whether a lesson is well-formed; a consumer that
@@ -21,14 +21,22 @@
 import { err, splitIssues, type ValidationIssue, type ValidationResult } from "./issues.js";
 import type { Exercise, Lesson, LessonPurpose } from "./types/lesson-schema.generated.js";
 
-/** The shared quality minimums: the numbers of ``schema/quality-rules.json``
- *  (``src/quality.test.ts`` pins the two to each other). */
+/** The shared quality minimums: the ``min*`` numbers of
+ *  ``schema/quality-rules.json`` (``src/quality.test.ts`` pins the two to each
+ *  other). */
 export const QUALITY_MINIMUMS = {
   minExerciseTypes: 2,
   minExercisesPerLesson: 5,
   minFreeTextAccepts: 2,
   minMatchingPairs: 3,
   minTheorySteps: 1,
+} as const;
+
+/** The shared quality maximums: the ``max*`` numbers of
+ *  ``schema/quality-rules.json``, kept apart from ``QUALITY_MINIMUMS`` so that
+ *  its consumers see the same five numbers as before (engine#285). */
+export const QUALITY_MAXIMUMS = {
+  maxEstimatedMinutes: 18,
 } as const;
 
 const ANCHOR = "quality-minimums";
@@ -93,6 +101,26 @@ function lessonCountIssues(lesson: Lesson, exercises: LocatedExercise[]): Valida
   return issues;
 }
 
+/** The maximum lesson length (engine#285): a lesson whose estimate is above
+ *  ``maxEstimatedMinutes`` says why in ``length_justification``. It holds for
+ *  every purpose. A lesson without an estimate has the schema default, below
+ *  the maximum, so it is never reported. */
+function lengthIssues(lesson: Lesson): ValidationIssue[] {
+  const minutes = lesson.estimated_minutes;
+  const max = QUALITY_MAXIMUMS.maxEstimatedMinutes;
+  if (minutes === undefined || minutes <= max) return [];
+  if ((lesson.length_justification ?? "").trim() !== "") return [];
+  return [
+    err(
+      "E-QUALITY-LENGTH",
+      "/estimated_minutes",
+      `lesson takes ${minutes} minutes; above ${max} it needs a length_justification that says why it stays one unit`,
+      ANCHOR,
+      { minutes, max },
+    ),
+  ];
+}
+
 /** The per-exercise minimums: accepted answers of a ``free_text``, pairs of a
  *  ``matching``. They hold for every purpose. */
 function exerciseIssues(located: LocatedExercise, cardIds: ReadonlySet<string>): ValidationIssue[] {
@@ -115,10 +143,12 @@ function exerciseIssues(located: LocatedExercise, cardIds: ReadonlySet<string>):
 }
 
 /**
- * Check a lesson against the quality minimums (``QUALITY_MINIMUMS``, the
- * numbers of ``schema/quality-rules.json``), keyed to its ``purpose``: every
+ * Check a lesson against the quality rules of ``schema/quality-rules.json``.
+ * The minimums (``QUALITY_MINIMUMS``) are keyed to its ``purpose``: every
  * minimum for ``practice`` (the default), neither the exercise nor the
- * exercise-type minimum for ``bridge``, no exercise-type minimum for ``quiz``. Returns ``{ valid, errors, warnings }``
+ * exercise-type minimum for ``bridge``, no exercise-type minimum for ``quiz``.
+ * The maximum lesson length (``QUALITY_MAXIMUMS``) holds for every purpose and
+ * is lifted by a ``length_justification``. Returns ``{ valid, errors, warnings }``
  * where ``errors`` are the shortfalls and ``warnings`` is always empty; the
  * consumer decides whether a shortfall blocks. A ``matching`` with
  * ``from_cards`` counts the pairs parsing derives, so a parsed lesson gets the
@@ -130,6 +160,7 @@ export function validateLessonQuality(lesson: Lesson): ValidationResult {
   const cardIds = new Set((lesson.cards ?? []).map((card) => card.id));
   return splitIssues([
     ...lessonCountIssues(lesson, exercises),
+    ...lengthIssues(lesson),
     ...exercises.flatMap((located) => exerciseIssues(located, cardIds)),
   ]);
 }

@@ -100,13 +100,17 @@ export type Description = string | null;
  */
 export type Domain = string | null;
 /**
- * Rough wall-clock estimate. Surfaced in the Set Browser so the user can pick a lesson that fits the time they have.
+ * Rough wall-clock estimate. Surfaced in the Set Browser so the user can pick a lesson that fits the time they have. Above the quality maximum (``maxEstimatedMinutes`` in ``quality-rules.json``) the quality check asks for a ``length_justification``.
  */
 export type EstimatedMinutes = number;
 /**
  * Slug id: lowercase Unicode letters and digits in hyphen-separated runs (no leading/trailing/double hyphen, no underscore, no uppercase, no whitespace). Exactly the rule the reference consumer (adaptive-learner) enforces on import - an id that fails it is silently skipped there, so the engine rejects it up front (engine#105).
  */
 export type SlugId1 = string;
+/**
+ * Why the lesson is longer than the quality maximum (``maxEstimatedMinutes`` in ``quality-rules.json``) and stays one unit, for example a dialogue that cannot be split without losing its end. Without it, or with only whitespace, the quality check reports ``E-QUALITY-LENGTH`` for a lesson whose ``estimated_minutes`` is above the maximum. Read by the quality check (``validateLessonQuality``), never by ``validateLesson``: it does not change whether a lesson is valid.
+ */
+export type LengthJustification = string | null;
 /**
  * What the lesson is for (schema 1.17, engine#185). ``practice`` (the default when absent): a lesson that teaches and drills; every quality minimum applies. ``bridge``: an opening, a part divider, an interlude or a closing that carries theory and leads over, without an assessment intent; no minimum number of exercises or exercise types (schema 1.18). ``quiz``: a check of what was taught, often in one exercise type; no minimum number of exercise types. Read by the quality check (``validateLessonQuality``), never by ``validateLesson``: it does not change whether a lesson is valid.
  */
@@ -412,6 +416,7 @@ export interface Lesson {
   domain?: Domain;
   estimated_minutes?: EstimatedMinutes;
   id: SlugId1;
+  length_justification?: LengthJustification;
   purpose?: LessonPurpose;
   requires_extensions?: RequiresExtensions;
   resources?: Resources;

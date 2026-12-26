@@ -43,9 +43,9 @@ import { typeMigrationIssues } from "./type-migrations.js";
 import type { Exercise, Lesson, LessonStep } from "./types/lesson-schema.generated.js";
 import { variableIssues } from "./variables.js";
 
-// The quality minimums (engine#185) are a second question next to validity,
+// The quality rules (engine#185, engine#285) are a second question next to validity,
 // asked of the same shape-checked lesson, so a browser consumer gets both here.
-export { QUALITY_MINIMUMS, validateLessonQuality } from "./quality.js";
+export { QUALITY_MAXIMUMS, QUALITY_MINIMUMS, validateLessonQuality } from "./quality.js";
 export { RENAMED_RULE_IDS, currentRuleId } from "./rule-ids.js";
 // The grade lookup for a set's evaluation block (engine#227): a browser
 // consumer applies the block where it renders the run summary.
