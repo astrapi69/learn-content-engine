@@ -93,9 +93,9 @@ Everything else is optional.
 | `target_language` | string \| null | BCP-47 code of the language taught. Usually inherited from the set; a standalone export may carry its own. |
 | `source_language` | string \| null | BCP-47 code of the language the learner already speaks. |
 | `domain` | string \| null | Content domain (`language`, `psychology`, `programming`, ...). Inherited from the set when absent. |
-| `estimated_minutes` | integer | 1-240, default 10. Above the [maximum lesson length](#the-maximum-lesson-length) the quality check asks for a `length_justification`. |
+| `estimated_minutes` | integer | 1-240, default 10. Above the [maximum lesson length](#the-maximum-lesson-length) `validateLesson` warns `W-LESSON-LENGTH` unless the lesson carries a `length_justification`. |
 | `purpose` | string | What the lesson is for: `practice` (default), `bridge` or `quiz` (schema 1.17; what `bridge` lifts widened in 1.18). Selects the [quality minimums](#quality-minimums); never changes validity. |
-| `length_justification` | string \| null | 1-500 characters: why a lesson above the [maximum lesson length](#the-maximum-lesson-length) stays one unit. Read by the quality check only; never changes validity. |
+| `length_justification` | string \| null | 1-500 characters: why a lesson above the [maximum lesson length](#the-maximum-lesson-length) stays one unit. Read by the `W-LESSON-LENGTH` lint only; never changes validity. |
 | `resources` | array \| null | Optional supplementary media ({`type`, `title`, `url`, ...}). |
 | `contributed_by`, `contributed_at` | string \| null | Optional author credit. |
 | `variation_of`, `variation_note` | string \| null | Marks a lesson as a variation of another. |
@@ -1013,7 +1013,10 @@ manifest's `schema_version` and the root manifest, `assets`, `size_kb`,
 `tags` and `SlugId` stop describing a consumer's internals that were not or
 no longer true. v1.24 (engine#291) is description-only: the lesson `id` and
 the manifest's `metadata` name `metadata.lessons` as the display order, the
-lexicographic sort of the ids as its fallback. None of the four changes the
+lexicographic sort of the ids as its fallback. v1.25 (engine#295) is description-only: the
+maximum lesson length is the author lint `W-LESSON-LENGTH`, so the
+`estimated_minutes` and `length_justification` descriptions stop naming the
+quality check. None of the five changes the
 manifest's field set, so `schema_version`'s default stays at `1.7`. When comparing your pin
 against a new engine release, `x-schema-version` tells you the schema
 DEFINITION moved; `schema_version` tells you whether your MANIFESTS need a
@@ -1358,13 +1361,20 @@ correct, and `free_text` is graded against `accept` alone.
 
 ### The maximum lesson length
 
-The same check holds a maximum (engine#285): `maxEstimatedMinutes` of
-`schema/quality-rules.json`, 18 minutes, exported as `QUALITY_MAXIMUMS`. A
-lesson whose `estimated_minutes` is above it says in `length_justification`
-why it stays one unit; without one, or with only whitespace, the check reports
-`E-QUALITY-LENGTH` at `/estimated_minutes`. Long lessons stay allowed; the
+Beside the minimums, `schema/quality-rules.json` holds a maximum
+(engine#285): `maxEstimatedMinutes`, 18 minutes, exported as
+`QUALITY_MAXIMUMS`. A lesson whose `estimated_minutes` is above it says in
+`length_justification` why it stays one unit; without one, or with only
+whitespace, `validateLesson` (through `validateLessonRules`) warns
+`W-LESSON-LENGTH` at `/estimated_minutes`. Long lessons stay allowed; the
 reason is what the rule asks for. It holds for every purpose. A lesson without
 `estimated_minutes` has the schema default 10 and is never reported.
+
+It is a warning, not a quality shortfall: `validateLessonQuality` does not
+check it. Lessons above the maximum were published before the rule existed,
+so each repository decides when the maximum blocks: a content repository
+lists `W-LESSON-LENGTH` under `blocking_warnings` in its
+`.github/quality-state.json` once its own lessons hold it.
 
 The number comes from the content: over 659 lessons in ten content
 repositories (2026-12-10) the median estimate was 14 minutes and the 90th
@@ -1489,6 +1499,7 @@ itself instead of parsing the English message.
 | `W-PIC-DATA-URI` | A `picture_choice` image `src` is an inline `data:` URI (schema v1.8 allows it for consumer-local content, e.g. uploaded images). Repo content should prefer a relative `assets/` path - inline data URIs bloat the lesson JSON and the git history. Advisory only, never blocks. |
 | `W-PROMPT-DUP` | An exercise `prompt` equals its `sentence` (the cloze sentence, or the question stem in `multiselect` mode) or the step `title`, compared after trimming and Unicode NFC normalisation (case is kept). Consumers render the prompt as the heading and the sentence as the question box (the title in the step list), so an equal text is read twice on screen. The pattern arises naturally while authoring - the question typed once as the prompt and once as the sentence - which is why it is a rule and not a one-off correction (engine#169). One warning per matching field: phrase the prompt as the instruction ("Select all that apply.") and keep the question in `sentence`, or shorten the title to a heading. |
 | `W-HINT-LENGTH` | A hint reveals the answer length (e.g. "four letters"). Consumers that display an answer-length indicator make such a hint redundant; on other consumers it gives part of the answer away. Checked on the exercise `hint` and on every `blanks[].hint` (each at its own path), not on card hints, where a character count can be teaching content. The rule looks for a count directly before a length noun: digits and the number words up to twelve, before `Buchstabe(n)`, `Zeichen`, `letter(s)`, `character(s)` or their Spanish, French, Italian, Portuguese and Greek forms (`letra(s)`, `lettre(s)`, `lettera/lettere`, `carácter`, `γράμμα(τα)`, `χαρακτήρες`, engine#255; the languages `W-LESSON-COUNT-CLAIM` reads). Answer length one counts too: in German and English the article forms (`mit einem Buchstaben`) and the single-character adjectives (`ein einzelnes Zeichen`, `a single character`), in the other languages only the explicit "single" forms (`una sola letra`, `un seul caractère`, `ένα μόνο γράμμα`), because a bare article (`cambia una letra`) is ordinary prose there. Also the reversed form with a colon (`Buchstaben: 4`, `letras: siete`) and the `-buchstabig` adjectives. Word boundaries are Unicode-aware, so word parts and compounds stay silent (`Achte`, `bestimmten`, `Leerzeichen`, `Fragezeichen`, `characteristic`). One rule instead of two: the content template carried its own stricter copy (engine#186). |
+| `W-LESSON-LENGTH` | The lesson's `estimated_minutes` is above `maxEstimatedMinutes` of `schema/quality-rules.json` and it carries no `length_justification`, or one of only whitespace ([maximum lesson length](#the-maximum-lesson-length)). Every purpose. A warning, so a lesson published before the rule stays publishable; a content repository that wants the maximum held makes it block its own gate (in the content repositories, `blocking_warnings` of `.github/quality-state.json`). |
 | `W-INVISIBLE-CHAR` | The lesson's text carries characters that render as nothing: zero-width spaces, byte-order marks, directional marks, soft hyphens, and control characters that a JSON escape smuggled through (a `\u0007` escape parses into a real one). They are legal JSON and survive every structural check, and no one spots them by reading the file; they usually arrive by pasting from a PDF or a web page. The warning names each codepoint (`U+200B ZERO WIDTH SPACE`), its Unicode name, and where it sits, aggregated once per lesson. Every string is scanned, including `ext_payload`, so extension text is covered without the engine knowing its shape. Deliberately NOT flagged: tab, newline and carriage return (ordinary text, and theory bodies are full of newlines), and `U+00A0` NO-BREAK SPACE / `U+202F` NARROW NO-BREAK SPACE, which render as whitespace and are legitimate typography (French sets one before `?` and `!`). |
 | `W-DEVELOPMENT-PROVENANCE` | Lesson and manifest level ([development provenance](#development-provenance)): a text a learner reads carries a note for its authors, a phase marker `(Phase 52H`, a version `v1.3`, a ticket id `EXP-027`, an issue number `#21` or a repository's issue `engine#254`. Once per field, at that field. |
 | `W-SET-ORDER-MIXED-PREFIX` | Set-level ([`lessonIdOrderingIssues`](#lesson-ordering)), only over the lessons `metadata.lessons` does not name (all of them in a set without the list): some of their ids carry an `NN-` ordering prefix and some do not. They are shown in the lexicographic order of their ids, so the unprefixed ids land wherever their first character falls - a guaranteed wrong order. Prefix them all, or name them in the list. |
@@ -1520,7 +1531,6 @@ decides whether they block.
 | `E-QUALITY-THEORY` | The lesson has fewer theory steps than `minTheorySteps`. |
 | `E-QUALITY-FREETEXT-ACCEPTS` | A `free_text` has fewer accepted answers than `minFreeTextAccepts`. |
 | `E-QUALITY-MATCHING-PAIRS` | A `matching` has fewer pairs than `minMatchingPairs`; with `from_cards`, the pairs parsing derives. |
-| `E-QUALITY-LENGTH` | The lesson's `estimated_minutes` is above `maxEstimatedMinutes` and it carries no `length_justification`, or one of only whitespace ([maximum lesson length](#the-maximum-lesson-length)). Every purpose. |
 
 ### Issue parameters
 
@@ -1563,7 +1573,6 @@ an extension's issues, whose paths are relative to its exercise
 | `E-MATCH-DUP-LEFT` | `term` (as first written), `positions` (1-based) |
 | `E-QUALITY-EXERCISES` | `count`, `min` |
 | `E-QUALITY-FREETEXT-ACCEPTS` | `count`, `min` |
-| `E-QUALITY-LENGTH` | `minutes`, `max` |
 | `E-QUALITY-MATCHING-PAIRS` | `count`, `min` |
 | `E-QUALITY-THEORY` | `count`, `min` |
 | `E-QUALITY-TYPES` | `count`, `min`, `types` (the types found, sorted) |
@@ -1589,6 +1598,7 @@ an extension's issues, whose paths are relative to its exercise
 | `W-LANG-TAG-CANONICAL` | `field`, `tag`, `canonical` |
 | `W-LEVEL-UNKNOWN` | `level` |
 | `W-LESSON-COUNT-CLAIM` | `field` (`"title"` or `"description"`), `claimed`, `lessonCount` |
+| `W-LESSON-LENGTH` | `minutes`, `max` |
 | `W-MANIFEST-DESCRIPTION-COPY` | `setId` |
 | `W-PROMPT-DUP` | `field` (`"sentence"` or `"title"`) |
 | `W-RETIRED-IDS-DUP` | `retiredIds` |

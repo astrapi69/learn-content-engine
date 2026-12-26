@@ -38,6 +38,7 @@ import {
 } from "./issues.js";
 import { lessonLanguageIssues, setLanguageIssues } from "./language-rules.js";
 import { lessonCountClaimIssues } from "./lesson-count-claim.js";
+import { lessonLengthIssues } from "./quality.js";
 import { collectStableIds } from "./stable-ids.js";
 import { typeMigrationIssues } from "./type-migrations.js";
 import type { Exercise, Lesson, LessonStep } from "./types/lesson-schema.generated.js";
@@ -690,6 +691,7 @@ function semanticIssues(lesson: Lesson, registry: ExtensionRegistry, sourceLangu
   checkUnusedCards(lesson, issues);
   checkInvisibleChars(lesson, issues);
   issues.push(...lessonProvenanceIssues(lesson));
+  issues.push(...lessonLengthIssues(lesson));
   checkStableIdDuplicates(lesson, issues);
   checkElementIdDuplicates(lesson, issues);
   issues.push(...lessonLanguageIssues(lesson, sourceLanguage));

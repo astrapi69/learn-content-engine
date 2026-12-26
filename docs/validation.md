@@ -117,7 +117,10 @@ exercise's `sentence` or the step `title` verbatim, so the question is read
 twice on screen (`W-PROMPT-DUP`), or a note for the authors in text a learner
 reads, such as `(Phase 52H` or `schema v1.3` (`W-DEVELOPMENT-PROVENANCE`, the
 same lint `validateManifest` applies to set and repository descriptions; see
-[development provenance](lesson-format.md#development-provenance)). Full list + descriptions:
+[development provenance](lesson-format.md#development-provenance)), or a
+lesson above the maximum lesson length without a `length_justification`
+(`W-LESSON-LENGTH`, see
+[maximum lesson length](lesson-format.md#the-maximum-lesson-length)). Full list + descriptions:
 [rule catalog](lesson-format.md#rule-catalog).
 
 Warnings are opt-in downstream, and that is easy to miss here. In this engine a
@@ -149,8 +152,9 @@ const { valid, errors, warnings } = validateLessonRules(lesson); // same result 
   never disagree. For input that does not have the schema's shape the result is
   unspecified; check the shape first.
 - `validateLessonQuality(lesson)`, `QUALITY_MINIMUMS` and `QUALITY_MAXIMUMS`
-  are the [quality minimums](#quality-minimums) and the maximum lesson length,
-  the same functions as on the package root.
+  are the [quality minimums](#quality-minimums) and the maximum lesson length
+  (the numbers; the length itself is the `W-LESSON-LENGTH` lint of
+  `validateLessonRules`), the same functions as on the package root.
 - `gradeFor(evaluation, percent)` maps a lesson run's percent to the verdict
   of its set's [evaluation block](lesson-format.md#evaluation), the same
   function as on the package root: a browser consumer applies the block
@@ -299,7 +303,10 @@ The numbers live in
 (`minExercisesPerLesson`, `minExerciseTypes`, `minTheorySteps`,
 `minFreeTextAccepts`, `minMatchingPairs`), exported as `QUALITY_MINIMUMS`,
 and the maximum lesson length (`maxEstimatedMinutes`, engine#285), exported
-as `QUALITY_MAXIMUMS`: above it a lesson needs a `length_justification`.
+as `QUALITY_MAXIMUMS`: above it a lesson needs a `length_justification`. The
+maximum is not part of `validateLessonQuality`: `validateLesson` warns
+`W-LESSON-LENGTH` (Layer 3), and a repository makes the warning block when its
+lessons hold the maximum.
 Like the two schemas, the file's canonical home is this engine (since the
 v0.6.0 authority flip); a consumer that needs the numbers reads them from the
 pinned release (`import qualityRules from
