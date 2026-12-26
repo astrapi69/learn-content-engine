@@ -37,7 +37,6 @@ import {
 } from "./issues.js";
 import { lessonLanguageIssues, setLanguageIssues } from "./language-rules.js";
 import { lessonCountClaimIssues } from "./lesson-count-claim.js";
-import { lessonIdOrderingIssues } from "./set-ordering.js";
 import { collectStableIds } from "./stable-ids.js";
 import { typeMigrationIssues } from "./type-migrations.js";
 import type { Exercise, Lesson, LessonStep } from "./types/lesson-schema.generated.js";
@@ -863,7 +862,6 @@ export function validateManifestRules(input: unknown): ValidationResult {
     errors: setErrors,
     warnings: [
       ...setIssues.filter((issue) => issue.severity === "warning"),
-      ...checkManifestLessonOrdering(manifestMetadata),
       ...checkManifestDomainVocabulary(normalized),
       ...checkRetiredIdsDuplicates(manifestMetadata),
       ...lessonCountClaimIssues(normalized),
@@ -1015,25 +1013,4 @@ function checkManifestDomainVocabulary(normalized: unknown): ValidationIssue[] {
     }
   });
   return issues;
-}
-
-/** engine#110: the ordering gate's carrier. A per-set manifest lists its
- *  lesson files in ``metadata.lessons`` (download discovery); those file
- *  names minus ``.json`` ARE the lesson ids whose lexicographic sort is the
- *  display order (engine#106). Running ``lessonIdOrderingIssues`` here means
- *  every repo gate that already calls ``validateManifest`` carries the check
- *  after a pure engine pin bump - no per-repo script change. Warning tier,
- *  never blocks. */
-function checkManifestLessonOrdering(
-  manifestMetadata: Record<string, unknown> | undefined,
-): ValidationIssue[] {
-  const listedLessons = manifestMetadata?.lessons;
-  if (!Array.isArray(listedLessons)) return [];
-  const lessonIds = listedLessons
-    .filter((entry): entry is string => typeof entry === "string")
-    .map((fileName) => fileName.replace(/\.json$/, ""));
-  return lessonIdOrderingIssues(lessonIds).map((issue) => ({
-    ...issue,
-    path: "/metadata/lessons",
-  }));
 }

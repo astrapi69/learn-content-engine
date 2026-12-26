@@ -143,7 +143,8 @@ The gap analysis behind this list is
 | `stableIdDeclarations` | fn | a set manifest's `retired_ids` and `type_migrations`, tagged with the set, as the stability gate reads them (engine#254) |
 | `TYPE_MIGRATIONS` | const | the type changes a set may declare under a kept `stable_id`: `cloze` -> `multiple_choice`, `cloze` -> `free_text` (engine#254) |
 | `isAllowedTypeMigration` | fn | whether `from` -> `to` is one of `TYPE_MIGRATIONS` |
-| `lessonIdOrderingIssues` | fn | set-level ordering check over a set's lesson ids: mixed `NN-` prefixes, inconsistent widths, lexicographic-vs-numeric divergence (`validateManifest` runs it over `metadata.lessons`) |
+| `lessonDisplayOrder` | fn | a set's display order (engine#291): the ids `metadata.lessons` names, in its order, then the rest in the lexicographic order of their ids |
+| `lessonIdOrderingIssues` | fn | set-level ordering check over the lesson ids that fall back to the lexicographic order (those `metadata.lessons` does not name, all of them without it): mixed `NN-` prefixes, inconsistent widths, lexicographic-vs-numeric divergence |
 | `KNOWN_CONTENT_DOMAINS` | const | the canonical domain vocabulary of the known-values-plus-other contract (engine#127); consumers group their subject facet on it instead of keeping a copy |
 | `CEFR_LEVELS` | const | the CEFR proficiency bands (`A1`..`C2`) a language set declares as its `level` |
 | `LEVEL_NONE` | const | the explicit no-level sentinel (`"none"`) a deliberately level-less non-language set declares (engine#127) |

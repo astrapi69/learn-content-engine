@@ -85,7 +85,7 @@ Everything else is optional.
 
 | Field | Type | Notes |
 |---|---|---|
-| `id` | string, required | [Slug id](#slug-ids), unique within the set. Its lexicographic sort IS the display order (see [Lesson ordering](#lesson-ordering)); zero-padded `NN-slug` prefixes (e.g. `01-greetings`) keep it deterministic. |
+| `id` | string, required | [Slug id](#slug-ids), unique within the set. The set manifest's `metadata.lessons` list is the display order; the lexicographic sort of the ids orders the lessons it does not name and every lesson of a set without it (see [Lesson ordering](#lesson-ordering)). Zero-padded `NN-slug` prefixes (e.g. `01-greetings`) keep that fallback deterministic. |
 | `title` | string, required | Human-readable lesson title. |
 | `steps` | array, required | Ordered theory + exercise steps; at least one. |
 | `cards` | array | The facts the lesson teaches (see [Cards](#cards)). |
@@ -165,34 +165,36 @@ warning at 250 UTF-8 bytes (255 minus `.json`) is the addition to make
 
 ## Lesson ordering
 
-The display order of a set's lessons is the **lexicographic sort of their
-ids** - nothing else (engine#106). The reference consumer sorts the stored
-`lessons/<lesson.id>.json` filenames on read and on zip import; the set
-manifest's `metadata.lessons` list only steers which files the downloader
-fetches, never the order anything is displayed in.
+The set manifest's `metadata.lessons` list is the display order of a set's
+lessons (engine#291): the lessons it names come first, in the order it names
+them. The **lexicographic sort of the lesson ids** is the fallback: it orders
+the lessons the list does not name, after the named ones, and every lesson of
+a set whose manifest carries no list. `lessonDisplayOrder(ids, declared)`
+computes exactly this order: `ids` are the lesson ids the set holds,
+`declared` the list's entries as lesson ids (each entry minus `.json`). A
+declared id the set does not hold is skipped, and a repeated one counts once.
 
-The `NN-slug` convention (`01-greetings`, `02-numbers`) is therefore the
-ordering mechanism, not cosmetics, and the prefix must be zero-padded to one
-fixed width per set: without padding, `10-` sorts before `2-`. The same trap
-applies to numbers embedded anywhere in the id - a set named
-`kapitel-1 ... kapitel-17` displays as `kapitel-1, kapitel-10, ...,
-kapitel-2`, which is exactly the observed damage case that motivated this
-section.
+For the fallback, the `NN-slug` convention (`01-greetings`, `02-numbers`) is
+the ordering mechanism, not cosmetics, and the prefix must be zero-padded to
+one fixed width per set: without padding, `10-` sorts before `2-`. The same
+trap applies to numbers embedded anywhere in the id - a set without a list
+named `kapitel-1 ... kapitel-17` displays as `kapitel-1, kapitel-10, ...,
+kapitel-2`, which is exactly the observed damage case (engine#106).
 
 Because the engine validates one lesson at a time, the set-level check ships
-as a helper in the `collectStableIds` style: `lessonIdOrderingIssues(ids)`
-returns warning-tier issues (`W-SET-ORDER-MIXED-PREFIX`,
-`W-SET-ORDER-PREFIX-WIDTH`, `W-SET-ORDER-NUMERIC`, see the
-[rule catalog](#rule-catalog)) for the id shapes that guarantee a wrong
-display order. The caller - typically a repo gate - decides which lesson ids
-form the set.
+as a helper in the `collectStableIds` style:
+`lessonIdOrderingIssues(ids, declared)` returns warning-tier issues
+(`W-SET-ORDER-MIXED-PREFIX`, `W-SET-ORDER-PREFIX-WIDTH`,
+`W-SET-ORDER-NUMERIC`, see the [rule catalog](#rule-catalog)) for the id
+shapes that guarantee a wrong fallback order. It judges only the ids the
+fallback orders: all of them without `declared` (or with an empty one), else
+the ids `declared` does not name, among themselves. A set whose every lesson
+is named is never judged, whatever its ids look like. The caller - typically
+a repo gate - decides which lesson ids form the set.
 
-The helper also has a built-in carrier (engine#110): `validateManifest`
-runs it over a per-set manifest's `metadata.lessons` file list (each entry
-minus `.json` is the lesson id) and attaches the warnings at
-`/metadata/lessons`. Every repo gate that validates its per-set manifests
-therefore carries the ordering check as soon as it pins an engine version
-that ships it - no gate-script change needed.
+`validateManifest` does not judge `metadata.lessons`: the list is the order
+its author chose. Its earlier carrier of the check (engine#110) judged the
+list as if the ids decided the order, and was removed with engine#291.
 
 ## Cards
 
@@ -1009,8 +1011,10 @@ v1.21 (engine#283) adds a cloze mode, `tiles`; v1.22 (engine#285) a lesson
 field, `length_justification`; v1.23 (engine#281) is description-only: the
 manifest's `schema_version` and the root manifest, `assets`, `size_kb`,
 `tags` and `SlugId` stop describing a consumer's internals that were not or
-no longer true. None of the three changes the manifest's field set, so
-`schema_version`'s default stays at `1.7`. When comparing your pin
+no longer true. v1.24 (engine#291) is description-only: the lesson `id` and
+the manifest's `metadata` name `metadata.lessons` as the display order, the
+lexicographic sort of the ids as its fallback. None of the four changes the
+manifest's field set, so `schema_version`'s default stays at `1.7`. When comparing your pin
 against a new engine release, `x-schema-version` tells you the schema
 DEFINITION moved; `schema_version` tells you whether your MANIFESTS need a
 field update.
@@ -1454,9 +1458,9 @@ itself instead of parsing the English message.
 | `W-PROMPT-DUP` | An exercise `prompt` equals its `sentence` (the cloze sentence, or the question stem in `multiselect` mode) or the step `title`, compared after trimming and Unicode NFC normalisation (case is kept). Consumers render the prompt as the heading and the sentence as the question box (the title in the step list), so an equal text is read twice on screen. The pattern arises naturally while authoring - the question typed once as the prompt and once as the sentence - which is why it is a rule and not a one-off correction (engine#169). One warning per matching field: phrase the prompt as the instruction ("Select all that apply.") and keep the question in `sentence`, or shorten the title to a heading. |
 | `W-HINT-LENGTH` | A hint reveals the answer length (e.g. "four letters"). Consumers that display an answer-length indicator make such a hint redundant; on other consumers it gives part of the answer away. Checked on the exercise `hint` and on every `blanks[].hint` (each at its own path), not on card hints, where a character count can be teaching content. The rule looks for a count directly before a length noun: digits and the number words up to twelve, before `Buchstabe(n)`, `Zeichen`, `letter(s)`, `character(s)` or their Spanish, French, Italian, Portuguese and Greek forms (`letra(s)`, `lettre(s)`, `lettera/lettere`, `carácter`, `γράμμα(τα)`, `χαρακτήρες`, engine#255; the languages `W-LESSON-COUNT-CLAIM` reads). Answer length one counts too: in German and English the article forms (`mit einem Buchstaben`) and the single-character adjectives (`ein einzelnes Zeichen`, `a single character`), in the other languages only the explicit "single" forms (`una sola letra`, `un seul caractère`, `ένα μόνο γράμμα`), because a bare article (`cambia una letra`) is ordinary prose there. Also the reversed form with a colon (`Buchstaben: 4`, `letras: siete`) and the `-buchstabig` adjectives. Word boundaries are Unicode-aware, so word parts and compounds stay silent (`Achte`, `bestimmten`, `Leerzeichen`, `Fragezeichen`, `characteristic`). One rule instead of two: the content template carried its own stricter copy (engine#186). |
 | `W-INVISIBLE-CHAR` | The lesson's text carries characters that render as nothing: zero-width spaces, byte-order marks, directional marks, soft hyphens, and control characters that a JSON escape smuggled through (a `\u0007` escape parses into a real one). They are legal JSON and survive every structural check, and no one spots them by reading the file; they usually arrive by pasting from a PDF or a web page. The warning names each codepoint (`U+200B ZERO WIDTH SPACE`), its Unicode name, and where it sits, aggregated once per lesson. Every string is scanned, including `ext_payload`, so extension text is covered without the engine knowing its shape. Deliberately NOT flagged: tab, newline and carriage return (ordinary text, and theory bodies are full of newlines), and `U+00A0` NO-BREAK SPACE / `U+202F` NARROW NO-BREAK SPACE, which render as whitespace and are legitimate typography (French sets one before `?` and `!`). |
-| `W-SET-ORDER-MIXED-PREFIX` | Set-level ([`lessonIdOrderingIssues`](#lesson-ordering)): some lesson ids carry an `NN-` ordering prefix and some do not. Consumers sort ids lexicographically, so the unprefixed ids land wherever their first character falls - a guaranteed wrong display order. |
-| `W-SET-ORDER-PREFIX-WIDTH` | Set-level: `NN-` prefixes with different digit widths (`1-` next to `01-` or `10-`). Lexicographic sorting puts `10-` before `2-`; zero-pad every prefix to one fixed width. |
-| `W-SET-ORDER-NUMERIC` | Set-level: the lexicographic display order diverges from the numeric reading of the ids (`kapitel-10` displays before `kapitel-2`). This is the shape of the observed damage case (engine#106); zero-pad the embedded numbers. |
+| `W-SET-ORDER-MIXED-PREFIX` | Set-level ([`lessonIdOrderingIssues`](#lesson-ordering)), only over the lessons `metadata.lessons` does not name (all of them in a set without the list): some of their ids carry an `NN-` ordering prefix and some do not. They are shown in the lexicographic order of their ids, so the unprefixed ids land wherever their first character falls - a guaranteed wrong order. Prefix them all, or name them in the list. |
+| `W-SET-ORDER-PREFIX-WIDTH` | Set-level, same scope: `NN-` prefixes with different digit widths (`1-` next to `01-` or `10-`). Lexicographic sorting puts `10-` before `2-`; zero-pad every prefix to one fixed width, or name the lessons in the list. |
+| `W-SET-ORDER-NUMERIC` | Set-level, same scope: the lexicographic order diverges from the numeric reading of the ids (`kapitel-10` is shown before `kapitel-2`). This is the shape of the observed damage case (engine#106); zero-pad the embedded numbers, or name the lessons in the list. |
 | `W-RETIRED-IDS-DUP` | Manifest-level ([stable identity](#stable-identity-stable_id)): `metadata.retired_ids` lists the same id more than once. The retirement still works, but the duplicate usually hides a mis-edited entry (engine#131). |
 | `W-TYPE-MIGRATIONS-DUP` | Manifest-level ([type migrations](#type-migrations)): `metadata.type_migrations` declares the same `stable_id` more than once. The gate reads one of them; the duplicate usually hides a mis-edited entry (engine#254). |
 | `W-EVAL-GRADES-NO-FLOOR` | Manifest-level ([evaluation](#evaluation)): a grade table's lowest `min_percent` is above 0, so a run below it earns no grade and the consumer has to invent a fallback label the author never wrote. A warning, not an error: "below this mark there is no grade" can be the author's intent. |

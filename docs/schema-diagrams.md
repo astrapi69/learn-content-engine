@@ -26,7 +26,7 @@ false ordering sentence survived in this repo for weeks.
 
 <!-- GENERATED:schema-diagrams BEGIN - do not edit by hand, run scripts/generate-schema-diagrams.mjs -->
 
-<!-- schema x-schema-version: 1.23 -->
+<!-- schema x-schema-version: 1.24 -->
 
 ### 1. Content structure (generated)
 
@@ -165,8 +165,9 @@ re-pinning belongs in the same session as any wave that moves those mains.
 
 ## Ordering is not drawn here
 
-A set's display order is the lexicographic sort of the lesson ids, and no
-arrow in any of these diagrams carries it - the manifest's `metadata.lessons`
-list steers download discovery, not display. That is deliberate: see
-[Lesson ordering](lesson-format.md#lesson-ordering), where the rule belongs
-and where the gate (`W-SET-ORDER-*`) is documented.
+A set's display order is the order of the manifest's `metadata.lessons`
+list, with the lexicographic sort of the lesson ids as the fallback for the
+lessons it does not name, and no arrow in any of these diagrams carries it.
+That is deliberate: see [Lesson ordering](lesson-format.md#lesson-ordering),
+where the rule belongs and where the gate (`W-SET-ORDER-*`) on the fallback
+is documented.

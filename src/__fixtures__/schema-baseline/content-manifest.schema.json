@@ -449,7 +449,7 @@
     "metadata": {
       "additionalProperties": true,
       "default": {},
-      "description": "Free-form metadata (license, author, homepage URL, contact), surfaced as-is in the Set Browser's 'About this source' panel. One key IS interpreted: on a SET-level manifest, ``metadata.lessons`` (a list of lesson filenames) steers which files the reference consumer downloads. It does NOT control display order - consumers sort lesson ids lexicographically (engine#106).",
+      "description": "Free-form metadata (license, author, homepage URL, contact), surfaced as-is in the Set Browser's 'About this source' panel. One key IS interpreted: on a SET-level manifest, ``metadata.lessons`` (a list of lesson filenames) names the files the reference consumer downloads, and its order is the display order of the set's lessons. Lessons it does not name, and every lesson of a set without it, are shown in the lexicographic order of their ids (engine#106, engine#291).",
       "title": "Metadata",
       "type": "object"
     },
@@ -481,5 +481,5 @@
   ],
   "title": "ContentManifest",
   "type": "object",
-  "x-schema-version": "1.23"
+  "x-schema-version": "1.24"
 }

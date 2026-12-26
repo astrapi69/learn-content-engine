@@ -1,18 +1,17 @@
 import { describe, it, expect } from "vitest";
 
-import type { ValidationIssue } from "./issues.js";
-import * as setOrdering from "./set-ordering.js";
-import { lessonIdOrderingIssues } from "./set-ordering.js";
+import { lessonDisplayOrder, lessonIdOrderingIssues } from "./set-ordering.js";
 
 /**
- * Set-level lesson ordering gate (engine#106). Written RED-first.
+ * Set-level lesson ordering gate (engine#106, narrowed by #291). Written
+ * RED-first.
  *
- * Every consumer surface orders a set's lessons by the LEXICOGRAPHIC sort of
- * their ids (the reference consumer sorts `lessons/<lesson.id>.json` filenames
- * on read AND on zip import; the set manifest's `metadata.lessons` list only
- * steers download discovery). The `NN-` prefix convention is therefore the
- * ordering mechanism, not cosmetics - and three id shapes guarantee a wrong
- * display order without any validation firing:
+ * The set manifest's `metadata.lessons` list is the display order. The
+ * LEXICOGRAPHIC sort of the lesson ids is the fallback: it orders the lessons
+ * the list does not name, and every lesson of a set without the list. For
+ * those lessons the `NN-` prefix convention is the ordering mechanism, not
+ * cosmetics - and three id shapes guarantee a wrong fallback order without
+ * any validation firing:
  *
  *  - some ids carry an `NN-` prefix and some do not,
  *  - the prefixes have different digit widths (`1-` next to `01-`),
@@ -97,13 +96,8 @@ describe("lessonIdOrderingIssues - degenerate inputs", () => {
  * lessons it does not name fall back to the lexicographic order of their ids,
  * so only they can be shown in a wrong order.
  */
-const orderingIssuesWithDeclared = lessonIdOrderingIssues as (
-  lessonIds: string[],
-  declaredOrder?: readonly string[],
-) => ValidationIssue[];
-
 const declaredIssueIds = (lessonIds: string[], declaredOrder: readonly string[]): string[] =>
-  orderingIssuesWithDeclared(lessonIds, declaredOrder).map((issue) => issue.id);
+  lessonIdOrderingIssues(lessonIds, declaredOrder).map((issue) => issue.id);
 
 describe("lessonIdOrderingIssues - with a declared order (#291)", () => {
   it.each([
@@ -135,20 +129,13 @@ describe("lessonIdOrderingIssues - with a declared order (#291)", () => {
   });
 });
 
-type DisplayOrder = (lessonIds: readonly string[], declaredOrder?: readonly string[]) => string[];
-const displayOrder = (setOrdering as unknown as { lessonDisplayOrder?: DisplayOrder }).lessonDisplayOrder;
-
 describe("lessonDisplayOrder (#291)", () => {
-  it("is exported", () => {
-    expect(displayOrder).toBeTypeOf("function");
-  });
-
   it("shows the declared ids first, in the declared order", () => {
-    expect(displayOrder!(["01-a", "02-b", "03-c"], ["03-c", "01-a", "02-b"])).toEqual(["03-c", "01-a", "02-b"]);
+    expect(lessonDisplayOrder(["01-a", "02-b", "03-c"], ["03-c", "01-a", "02-b"])).toEqual(["03-c", "01-a", "02-b"]);
   });
 
   it("appends the undeclared ids in the lexicographic order of their ids", () => {
-    expect(displayOrder!(["zusatz", "01-a", "anhang", "02-b"], ["02-b", "01-a"])).toEqual([
+    expect(lessonDisplayOrder(["zusatz", "01-a", "anhang", "02-b"], ["02-b", "01-a"])).toEqual([
       "02-b",
       "01-a",
       "anhang",
@@ -160,7 +147,7 @@ describe("lessonDisplayOrder (#291)", () => {
     ["no declared order", undefined],
     ["an empty declared order", []],
   ])("sorts every id lexicographically with %s", (_label, declaredOrder) => {
-    expect(displayOrder!(["kapitel-2", "kapitel-10", "kapitel-1"], declaredOrder)).toEqual([
+    expect(lessonDisplayOrder(["kapitel-2", "kapitel-10", "kapitel-1"], declaredOrder)).toEqual([
       "kapitel-1",
       "kapitel-10",
       "kapitel-2",
@@ -168,6 +155,6 @@ describe("lessonDisplayOrder (#291)", () => {
   });
 
   it("skips declared ids the set does not hold and names a repeated declared id once", () => {
-    expect(displayOrder!(["01-a", "02-b"], ["02-b", "missing", "02-b", "01-a"])).toEqual(["02-b", "01-a"]);
+    expect(lessonDisplayOrder(["01-a", "02-b"], ["02-b", "missing", "02-b", "01-a"])).toEqual(["02-b", "01-a"]);
   });
 });
