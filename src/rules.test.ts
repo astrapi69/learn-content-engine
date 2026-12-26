@@ -87,6 +87,38 @@ describe("validateLessonRules: cloze_mode 'tiles' (engine#283)", () => {
     expect(result.errors).toEqual([]);
     expect(result.warnings).toEqual([]);
   });
+
+  const tilesDisjoint = (lesson: JsonObject) =>
+    validateLessonRules(lesson as never).errors.filter((issue) => issue.id === "E-CLOZE-TILES-DISJOINT");
+
+  it("compares without case unless the exercise declares case_sensitive", () => {
+    const lesson = tilesLesson({
+      distractors: [" Suis", "sommes"],
+      blanks: [{ accept: ["suis"] }, { accept: ["reste"] }],
+    });
+    const disjoint = tilesDisjoint(lesson);
+    expect(disjoint).toHaveLength(1);
+    expect(disjoint[0]!.params).toEqual({ shared: ["suis"] });
+  });
+
+  it("keeps a distractor that differs only in case when case_sensitive is true", () => {
+    const lesson = tilesLesson({
+      case_sensitive: true,
+      distractors: ["Suis", "sommes"],
+      blanks: [{ accept: ["suis"] }, { accept: ["reste"] }],
+    });
+    expect(tilesDisjoint(lesson)).toEqual([]);
+  });
+
+  it("names each shared answer once, as accept writes it", () => {
+    const lesson = tilesLesson({
+      distractors: ["suis", "SUIS", "sommes"],
+      blanks: [{ accept: ["suis"] }, { accept: ["suis "] }],
+    });
+    const disjoint = tilesDisjoint(lesson);
+    expect(disjoint).toHaveLength(1);
+    expect(disjoint[0]!.params).toEqual({ shared: ["suis"] });
+  });
 });
 
 describe("validateManifestRules: the semantic layer of validateManifest (engine#191)", () => {
