@@ -112,9 +112,12 @@ language tag that is not in canonical form (`W-LANG-TAG-CANONICAL`), card
 backs without a letter of a non-Latin source language's script
 (`W-CARD-BACK-SCRIPT`; pass the set's source language as
 `validateLesson(lesson, { sourceLanguage })` when the lesson has none of its
-own), or a prompt that repeats the
+own), a prompt that repeats the
 exercise's `sentence` or the step `title` verbatim, so the question is read
-twice on screen (`W-PROMPT-DUP`). Full list + descriptions:
+twice on screen (`W-PROMPT-DUP`), or a note for the authors in text a learner
+reads, such as `(Phase 52H` or `schema v1.3` (`W-DEVELOPMENT-PROVENANCE`, the
+same lint `validateManifest` applies to set and repository descriptions; see
+[development provenance](lesson-format.md#development-provenance)). Full list + descriptions:
 [rule catalog](lesson-format.md#rule-catalog).
 
 Warnings are opt-in downstream, and that is easy to miss here. In this engine a
@@ -252,7 +255,10 @@ a published retirement, retired-yet-alive - lives in the stability gate
 
 `validateManifest` also warns `W-LESSON-COUNT-CLAIM` when a set's `title` or
 `description` states a lesson count in digits that differs from its
-`lesson_count`, so prose cannot keep an old count after the set grows.
+`lesson_count`, so prose cannot keep an old count after the set grows, and
+`W-DEVELOPMENT-PROVENANCE` when a title or description a learner reads carries
+a note for its authors (a phase, version, ticket or issue reference); the
+manifest's `metadata.lessons` file list is not read.
 
 `validateManifest` sees one file. A set is described in two, the root
 manifest and its own, so `validateManifestPair(rootManifest, setManifest)`

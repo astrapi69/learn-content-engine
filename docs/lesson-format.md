@@ -1372,6 +1372,38 @@ percentile 17, so 18 flags the longest 35 lessons, about five percent. A consume
 lessons into a daily budget can then plan a lesson above it as one unit,
 knowing why it is long.
 
+## Development provenance
+
+Text a learner reads carries no notes for its authors: no phase of the
+project that wrote it, no schema version it was written against, no ticket
+or issue it came from. Such a note means nothing to a learner and goes stale.
+`validateLesson` and `validateManifest` (and `validateLessonRules`,
+`validateManifestRules`) warn `W-DEVELOPMENT-PROVENANCE` for five shapes:
+
+| Shape | Example |
+|---|---|
+| a phase marker in parentheses | `(Phase 52H` |
+| a version with a `v`, not glued to a word | `v1.3`, `v1.35.0` |
+| a ticket id of the family's trackers (`EXP`, `AIX`, `BL`, `DEP`, `SEC`, `PHASE`, `I18N`) | `EXP-027`, `I18N-11` |
+| an issue or pull request number, two to five digits | `#21`, `(#3827)` |
+| a repository's issue | `engine#254` |
+
+The list comes from a measurement over 726 files of 10 content repositories
+(2026-12-26, engine#284): these five found only provenance. Shapes that also
+found content are not reported: a bare `1.30.2` (tool and OS versions, IP
+addresses), `Phase 3` without the parenthesis, commit hashes, repository
+paths, branch names and `*.json`, all of them legitimate in a lesson about
+Git, a toolchain or a book's companion code.
+
+Every string a learner can see is read, in a lesson and in a manifest;
+identities, enums, references and machine fields are not (`id`,
+`stable_id`, `type`, `src`, `tags`, `card_ids`, `path`, `version`,
+`example_url` and the like), nor a manifest's `metadata.lessons` file list.
+The warning comes once per field, at that field, with the matches in
+`params.matches`. A repository that keeps a hit on purpose accepts that one
+element through its quality state; the text itself carries no exemption
+marker.
+
 ## Rule catalog
 
 `validateLesson` returns `{ valid, errors, warnings }`. **Errors** block (`valid`
@@ -1458,6 +1490,7 @@ itself instead of parsing the English message.
 | `W-PROMPT-DUP` | An exercise `prompt` equals its `sentence` (the cloze sentence, or the question stem in `multiselect` mode) or the step `title`, compared after trimming and Unicode NFC normalisation (case is kept). Consumers render the prompt as the heading and the sentence as the question box (the title in the step list), so an equal text is read twice on screen. The pattern arises naturally while authoring - the question typed once as the prompt and once as the sentence - which is why it is a rule and not a one-off correction (engine#169). One warning per matching field: phrase the prompt as the instruction ("Select all that apply.") and keep the question in `sentence`, or shorten the title to a heading. |
 | `W-HINT-LENGTH` | A hint reveals the answer length (e.g. "four letters"). Consumers that display an answer-length indicator make such a hint redundant; on other consumers it gives part of the answer away. Checked on the exercise `hint` and on every `blanks[].hint` (each at its own path), not on card hints, where a character count can be teaching content. The rule looks for a count directly before a length noun: digits and the number words up to twelve, before `Buchstabe(n)`, `Zeichen`, `letter(s)`, `character(s)` or their Spanish, French, Italian, Portuguese and Greek forms (`letra(s)`, `lettre(s)`, `lettera/lettere`, `carácter`, `γράμμα(τα)`, `χαρακτήρες`, engine#255; the languages `W-LESSON-COUNT-CLAIM` reads). Answer length one counts too: in German and English the article forms (`mit einem Buchstaben`) and the single-character adjectives (`ein einzelnes Zeichen`, `a single character`), in the other languages only the explicit "single" forms (`una sola letra`, `un seul caractère`, `ένα μόνο γράμμα`), because a bare article (`cambia una letra`) is ordinary prose there. Also the reversed form with a colon (`Buchstaben: 4`, `letras: siete`) and the `-buchstabig` adjectives. Word boundaries are Unicode-aware, so word parts and compounds stay silent (`Achte`, `bestimmten`, `Leerzeichen`, `Fragezeichen`, `characteristic`). One rule instead of two: the content template carried its own stricter copy (engine#186). |
 | `W-INVISIBLE-CHAR` | The lesson's text carries characters that render as nothing: zero-width spaces, byte-order marks, directional marks, soft hyphens, and control characters that a JSON escape smuggled through (a `\u0007` escape parses into a real one). They are legal JSON and survive every structural check, and no one spots them by reading the file; they usually arrive by pasting from a PDF or a web page. The warning names each codepoint (`U+200B ZERO WIDTH SPACE`), its Unicode name, and where it sits, aggregated once per lesson. Every string is scanned, including `ext_payload`, so extension text is covered without the engine knowing its shape. Deliberately NOT flagged: tab, newline and carriage return (ordinary text, and theory bodies are full of newlines), and `U+00A0` NO-BREAK SPACE / `U+202F` NARROW NO-BREAK SPACE, which render as whitespace and are legitimate typography (French sets one before `?` and `!`). |
+| `W-DEVELOPMENT-PROVENANCE` | Lesson and manifest level ([development provenance](#development-provenance)): a text a learner reads carries a note for its authors, a phase marker `(Phase 52H`, a version `v1.3`, a ticket id `EXP-027`, an issue number `#21` or a repository's issue `engine#254`. Once per field, at that field. |
 | `W-SET-ORDER-MIXED-PREFIX` | Set-level ([`lessonIdOrderingIssues`](#lesson-ordering)), only over the lessons `metadata.lessons` does not name (all of them in a set without the list): some of their ids carry an `NN-` ordering prefix and some do not. They are shown in the lexicographic order of their ids, so the unprefixed ids land wherever their first character falls - a guaranteed wrong order. Prefix them all, or name them in the list. |
 | `W-SET-ORDER-PREFIX-WIDTH` | Set-level, same scope: `NN-` prefixes with different digit widths (`1-` next to `01-` or `10-`). Lexicographic sorting puts `10-` before `2-`; zero-pad every prefix to one fixed width, or name the lessons in the list. |
 | `W-SET-ORDER-NUMERIC` | Set-level, same scope: the lexicographic order diverges from the numeric reading of the ids (`kapitel-10` is shown before `kapitel-2`). This is the shape of the observed damage case (engine#106); zero-pad the embedded numbers, or name the lessons in the list. |
@@ -1548,6 +1581,7 @@ an extension's issues, whose paths are relative to its exercise
 | `W-CARD-BACK-SCRIPT` | `sourceLanguage`, `script` (ISO 15924, e.g. `"Grek"`), `count`, `cardIds` |
 | `W-CARD-UNUSED` | `count`, `cardIds` |
 | `W-CLOZE-NO-CARRIER` | `nativeType` (`"multiple_choice"` or `"free_text"`) |
+| `W-DEVELOPMENT-PROVENANCE` | `matches` (the distinct matches of the field, in order of appearance) |
 | `W-DOMAIN-UNKNOWN` | `domain` (the vocabulary is the exported `KNOWN_CONTENT_DOMAINS`) |
 | `W-EVAL-GRADES-NO-FLOOR` | `floor` |
 | `W-INVISIBLE-CHAR` | `codepoints`, `names` (parallel, in numeric order), `occurrences`, `paths` (every path; the message lists five) |
