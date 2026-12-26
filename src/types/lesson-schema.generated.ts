@@ -60,11 +60,11 @@ export type MediaType = ("text" | "code" | "formula" | "diagram") | null;
  */
 export type Notes = string | null;
 /**
- * Slug id: lowercase Unicode letters and digits in hyphen-separated runs (no leading/trailing/double hyphen, no underscore, no uppercase, no whitespace). Exactly the rule the reference consumer (adaptive-learner) enforces on import - an id that fails it is silently skipped there, so the engine rejects it up front (engine#105).
+ * Slug id: lowercase Unicode letters and digits in hyphen-separated runs (no leading/trailing/double hyphen, no underscore, no uppercase, no whitespace). The reference consumer (adaptive-learner) applies the same pattern when it imports a lesson file, so the engine rejects a failing id up front instead of leaving it to a later refusal (engine#105).
  */
 export type SlugId = string;
 /**
- * Tags for SRS filtering ('greeting', 'verb-present', 'irregular'). Each tag must match $defs/SlugId - the reference consumer checks tags with the same regex it applies to ids and skips lessons whose tags fail (engine#108, hard since schema 1.11 after the published corpus was cleaned).
+ * Tags for SRS filtering ('greeting', 'verb-present', 'irregular'). Each tag must match $defs/SlugId, the rule ids follow (engine#108, enforced by the schema since 1.11, after the published corpus was cleaned).
  */
 export type Tags = SlugId[];
 /**
@@ -104,7 +104,7 @@ export type Domain = string | null;
  */
 export type EstimatedMinutes = number;
 /**
- * Slug id: lowercase Unicode letters and digits in hyphen-separated runs (no leading/trailing/double hyphen, no underscore, no uppercase, no whitespace). Exactly the rule the reference consumer (adaptive-learner) enforces on import - an id that fails it is silently skipped there, so the engine rejects it up front (engine#105).
+ * Slug id: lowercase Unicode letters and digits in hyphen-separated runs (no leading/trailing/double hyphen, no underscore, no uppercase, no whitespace). The reference consumer (adaptive-learner) applies the same pattern when it imports a lesson file, so the engine rejects a failing id up front instead of leaving it to a later refusal (engine#105).
  */
 export type SlugId1 = string;
 /**
@@ -240,7 +240,7 @@ export type FromCards = boolean;
  */
 export type Hint2 = string | null;
 /**
- * Slug id: lowercase Unicode letters and digits in hyphen-separated runs (no leading/trailing/double hyphen, no underscore, no uppercase, no whitespace). Exactly the rule the reference consumer (adaptive-learner) enforces on import - an id that fails it is silently skipped there, so the engine rejects it up front (engine#105).
+ * Slug id: lowercase Unicode letters and digits in hyphen-separated runs (no leading/trailing/double hyphen, no underscore, no uppercase, no whitespace). The reference consumer (adaptive-learner) applies the same pattern when it imports a lesson file, so the engine rejects a failing id up front instead of leaving it to a later refusal (engine#105).
  */
 export type SlugId2 = string;
 /**
@@ -355,7 +355,7 @@ export type Expression = string;
  */
 export type Tolerance = number;
 /**
- * Slug id: lowercase Unicode letters and digits in hyphen-separated runs (no leading/trailing/double hyphen, no underscore, no uppercase, no whitespace). Exactly the rule the reference consumer (adaptive-learner) enforces on import - an id that fails it is silently skipped there, so the engine rejects it up front (engine#105).
+ * Slug id: lowercase Unicode letters and digits in hyphen-separated runs (no leading/trailing/double hyphen, no underscore, no uppercase, no whitespace). The reference consumer (adaptive-learner) applies the same pattern when it imports a lesson file, so the engine rejects a failing id up front instead of leaving it to a later refusal (engine#105).
  */
 export type SlugId3 = string;
 /**
