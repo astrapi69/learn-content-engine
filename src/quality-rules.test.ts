@@ -20,6 +20,7 @@ const readRepoJson = (relativePath: string): Record<string, unknown> =>
   JSON.parse(readFileSync(repoPath(relativePath), "utf8")) as Record<string, unknown>;
 
 const QUALITY_RULE_KEYS = [
+  "maxEstimatedMinutes",
   "minExerciseTypes",
   "minExercisesPerLesson",
   "minFreeTextAccepts",
@@ -33,7 +34,7 @@ describe("quality-rules.json package artifact", () => {
     expect(() => readRepoJson("schema/quality-rules.json")).not.toThrow();
   });
 
-  it("carries exactly the shared quality minimum rules, each a positive integer", () => {
+  it("carries exactly the shared quality rules (minimums and the length maximum), each a positive integer", () => {
     const qualityRules = readRepoJson("schema/quality-rules.json");
     const rules = qualityRules.rules as Record<string, unknown>;
     expect(Object.keys(rules).sort()).toEqual(QUALITY_RULE_KEYS);
