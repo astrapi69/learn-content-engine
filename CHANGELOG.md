@@ -7,6 +7,80 @@ All notable changes to `learn-content-engine`. The format is inspired by
 
 ## [Unreleased]
 
+## [0.43.0] - 2026-12-26
+
+Two schema additions (a word-bank cloze and a per-lesson length
+justification), four new rules, one corrected ordering contract; the schema
+moves from 1.20 to 1.25. A re-pin adds no error to a content repository whose
+content passed 0.42.2: run over the eleven content repositories before the
+release, the build added only the maximum lesson length, 47 lessons in three
+repositories, and this release ships that rule as a warning (#295).
+
+### Added
+
+- **Cloze `tiles` mode (#283).** `cloze_mode: "tiles"` fills a cloze's blanks
+  from a word bank: the first `accept` entry of each blank plus the
+  `distractors`; a blank is right when its tile is any of its `accept`
+  entries. New rules `E-CLOZE-TILES-DISJOINT` (a distractor that is also an
+  accepted answer of any blank; case only with `case_sensitive`) and
+  `W-CLOZE-TILES-NO-DISTRACTORS`. A conformance fixture and a documented
+  example. Schema 1.21.
+- **A maximum lesson length (#285, #295).** `quality-rules.json` gains
+  `maxEstimatedMinutes: 18`, exported as `QUALITY_MAXIMUMS`. A lesson above it
+  carries the new optional field `length_justification` (1 to 500
+  characters), or `validateLesson` warns `W-LESSON-LENGTH` at
+  `/estimated_minutes` (params `minutes`, `max`), for every `purpose`. A
+  warning, not a quality shortfall: lessons above the maximum were published
+  before the rule, so each repository makes it block when its lessons hold it
+  (`blocking_warnings` in the content repositories' quality state). Measured
+  before the release: 47 lessons above the maximum, 34 in
+  adaptive-learner-content, 12 in alc-books, 1 in alc-programming. Schema
+  1.22.
+- **Missing picture files (#282).** `E-ASSET-MISSING` when a `picture_choice`
+  image `src` does not resolve to a file in the set directory; checked only
+  when the caller passes `assetExists` (the CLI's `lint --set-dir`).
+- **Development notes in text learners read (#284).** New warning
+  `W-DEVELOPMENT-PROVENANCE` in `validateLesson`/`validateLessonRules` and
+  `validateManifest`/`validateManifestRules`: a visible text that carries
+  `(Phase NN`, `vX.Y[.Z]`, a ticket id (`EXP-027`, `I18N-11`), `#NN` or
+  `repo#NN`. One warning per field, `params.matches`. No exemption marker: a
+  repository keeps a hit through `accepted_warnings`. The content
+  repositories' 16 texts with such notes were rewritten before the release,
+  so the re-pin adds none.
+
+### Changed
+
+- **`metadata.lessons` is the display order (#291).** A set's lessons display
+  in the order its manifest's `metadata.lessons` names them; the lexicographic
+  order of the ids is only the fallback, for lessons the list does not name
+  and for sets without a list. This replaces the engine#106 wording, which no
+  consumer followed. New export `lessonDisplayOrder(ids, declared)`;
+  `lessonIdOrderingIssues(ids, declared?)` judges only the fallback ids
+  (without `declared`, all of them, as before). `validateManifest` no longer
+  reports `W-SET-ORDER-*` at `/metadata/lessons`: seven such warnings in two
+  content repositories go away with the re-pin. Schema 1.24,
+  description-only.
+- **Schema 1.25, description-only (#295).** The `estimated_minutes` and
+  `length_justification` descriptions name the `W-LESSON-LENGTH` lint instead
+  of the quality check.
+
+### Fixed
+
+- **Schema descriptions no longer describe one consumer's internals (#281).**
+  The manifest `schema_version` description claimed the loader understands
+  only `'1.0'`; it now says what the field is, and that consumers compare the
+  major version. The same correction for the manifest root, `assets`,
+  `size_kb`, card `tags` and `SlugId`. Schema 1.23, description-only.
+- **`W-INVISIBLE-CHAR` links a heading that exists (#294).** Its `docAnchor`
+  named `lesson-format.md#author-lints`, which is no heading, so the link
+  landed at the top of the page; it now names `#warnings-advise-never-block`.
+  A test checks every `docAnchor` of the emitting sources against the
+  headings of `lesson-format.md`.
+- **The Pages host gate catches five more ways to load a remote resource
+  (#275).** `meta refresh` without `url=`, escaped CSS `url()` and `@import`,
+  the SVG `mask="url(...)"` attribute, and `.svg` files; the CLI exits 2 on an
+  unreadable site directory.
+
 ## [0.42.2] - 2026-10-22
 
 ### `x-schema-version` moves with every schema change, and only then (engine#279)
