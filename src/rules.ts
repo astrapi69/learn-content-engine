@@ -19,6 +19,7 @@
  */
 import { carriesClozeText } from "./cloze-carrier.js";
 import { KNOWN_CONTENT_DOMAINS, isKnownContentDomain, isKnownLevel } from "./content-domains.js";
+import { lessonProvenanceIssues, manifestProvenanceIssues } from "./development-provenance.js";
 import type { ExtensionRegistry } from "./extensions.js";
 import {
   describeInvisibleChars,
@@ -688,6 +689,7 @@ function semanticIssues(lesson: Lesson, registry: ExtensionRegistry, sourceLangu
   });
   checkUnusedCards(lesson, issues);
   checkInvisibleChars(lesson, issues);
+  issues.push(...lessonProvenanceIssues(lesson));
   checkStableIdDuplicates(lesson, issues);
   checkElementIdDuplicates(lesson, issues);
   issues.push(...lessonLanguageIssues(lesson, sourceLanguage));
@@ -865,6 +867,7 @@ export function validateManifestRules(input: unknown): ValidationResult {
       ...checkManifestDomainVocabulary(normalized),
       ...checkRetiredIdsDuplicates(manifestMetadata),
       ...lessonCountClaimIssues(normalized),
+      ...manifestProvenanceIssues(normalized),
     ],
   };
 }

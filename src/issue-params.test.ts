@@ -421,6 +421,13 @@ const CASES: ParamCase[] = [
     params: { field: "description", claimed: 90, lessonCount: 115 },
   },
   {
+    id: "W-DEVELOPMENT-PROVENANCE",
+    label: "a step body carrying a phase and a version marker",
+    issues: () => all(lesson([{ id: "s1", type: "theory", body: "Text (Phase 52H / v1.35.0)." }])),
+    path: "/steps/0/body",
+    params: { matches: ["(Phase 52H", "v1.35.0"] },
+  },
+  {
     id: "E-TYPE-MIGRATION-PAIR",
     label: "a declared transition outside the allowed pairs",
     issues: () => {
