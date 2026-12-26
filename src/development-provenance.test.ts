@@ -237,24 +237,38 @@ describe("W-DEVELOPMENT-PROVENANCE: where it looks in a manifest", () => {
   });
 });
 
-describe("W-DEVELOPMENT-PROVENANCE: the engine's own content is clean", () => {
+describe("W-DEVELOPMENT-PROVENANCE: the engine's own fixtures", () => {
   const fixtureDir = new URL("./__fixtures__/", import.meta.url);
   const readJson = (url: URL): Record<string, unknown> => JSON.parse(readFileSync(fileURLToPath(url), "utf8"));
   const lessonFiles = (dir: string): URL[] =>
     readdirSync(fileURLToPath(new URL(dir, fixtureDir)))
       .filter((name) => name.endsWith(".json"))
       .map((name) => new URL(`${dir}${name}`, fixtureDir));
+  /** A developer fixture whose title and description name the schema
+   *  versions it exercises: the rule's shape, found in the engine's own
+   *  tree by the rule's first run. A fixture for schema features may keep
+   *  that; a lesson for learners may not. */
+  const SCHEMA_FIXTURE = "lessons/with-examples.json";
+  const nameOf = (url: URL): string => url.pathname.split("/").slice(-2).join("/");
+  const cleanFiles = [...lessonFiles("lessons/"), ...lessonFiles("conformance/")].filter(
+    (url) => nameOf(url) !== SCHEMA_FIXTURE,
+  );
 
   it("finds lessons to read (the scan is not blind)", () => {
-    expect(lessonFiles("lessons/").length + lessonFiles("conformance/").length).toBeGreaterThan(10);
+    expect(cleanFiles.length).toBeGreaterThan(10);
   });
 
-  it.each([...lessonFiles("lessons/"), ...lessonFiles("conformance/")].map((url) => [url.pathname.split("/").slice(-2).join("/"), url]))(
-    "reports nothing in %s",
-    (_name, url) => {
-      expect(lessonWarnings(readJson(url as URL))).toEqual([]);
-    },
-  );
+  it.each(cleanFiles.map((url) => [nameOf(url), url]))("reports nothing in %s", (_name, url) => {
+    expect(lessonWarnings(readJson(url as URL))).toEqual([]);
+  });
+
+  it(`reports the schema versions named in ${SCHEMA_FIXTURE}`, () => {
+    const issues = lessonWarnings(readJson(new URL(SCHEMA_FIXTURE, fixtureDir)));
+    expect(issues.map((issue) => [issue.path, issue.params])).toEqual([
+      ["/title", { matches: ["v1.5"] }],
+      ["/description", { matches: ["v1.5", "v1.4"] }],
+    ]);
+  });
 
   it("reports nothing in the round-trip manifest", () => {
     const manifest = parseYaml(readFileSync(fileURLToPath(new URL("manifest.yaml", fixtureDir)), "utf8"));
