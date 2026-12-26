@@ -53,6 +53,7 @@ const EXERCISE_TYPES = [
   "cloze_type",
   "cloze_select",
   "cloze_multiselect",
+  "cloze_tiles",
   "multiple_choice_single",
   "multiple_choice_multi",
 ] as const;

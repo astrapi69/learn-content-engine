@@ -35,6 +35,17 @@ const isLesson = (value: unknown): boolean =>
 
 const examples = extractJsonExamples(FORMAT_REFERENCE);
 
+/** The cloze modes the schema declares. Read from the schema rather than
+ *  listed here, so a new mode without a documented example turns the
+ *  coverage test red (engine#283: ``tiles`` was added to the enum while the
+ *  list here still named three modes, and the test stayed green). */
+const SCHEMA_CLOZE_MODES: string[] = (() => {
+  const schema = JSON.parse(
+    readFileSync(fileURLToPath(new URL("../schema/lesson.schema.json", import.meta.url)), "utf8"),
+  ) as { $defs: { Exercise: { properties: { cloze_mode: { anyOf: Array<{ enum?: string[] }> } } } } };
+  return schema.$defs.Exercise.properties.cloze_mode.anyOf.flatMap((branch) => branch.enum ?? []);
+})();
+
 describe("docs/lesson-format.md — every json example validates", () => {
   it("contains at least a handful of examples", () => {
     expect(examples.length).toBeGreaterThanOrEqual(7);
@@ -83,8 +94,9 @@ describe("docs/lesson-format.md — minimum coverage of the type catalog", () =>
     ]);
   });
 
-  it("covers every cloze mode", () => {
-    expect([...clozeModes].sort()).toEqual(["multiselect", "select", "type"]);
+  it("covers every cloze mode the schema declares", () => {
+    expect(SCHEMA_CLOZE_MODES.length).toBeGreaterThanOrEqual(4);
+    expect([...clozeModes].sort()).toEqual([...SCHEMA_CLOZE_MODES].sort());
   });
 
   it("includes at least one manifest example", () => {

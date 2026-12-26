@@ -1,0 +1,28 @@
+{
+  "id": "conf-cloze-tiles",
+  "title": "Cloze (tiles mode, blanks filled from a word bank)",
+  "steps": [
+    {
+      "id": "s1",
+      "type": "exercise",
+      "exercise": {
+        "id": "c1",
+        "type": "cloze",
+        "cloze_mode": "tiles",
+        "prompt": "Fill the gaps from the word bank.",
+        "card_ids": [],
+        "examples": [
+          { "content": "I go to the cinema." },
+          { "content": "I go to the doctor." }
+        ],
+        "sentence": "I ___ ___ the station.",
+        "blanks": [
+          { "accept": ["go"] },
+          { "accept": ["to"] }
+        ],
+        "distractors": ["goes", "at"]
+      }
+    }
+  ],
+  "cards": []
+}
