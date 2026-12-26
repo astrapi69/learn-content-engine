@@ -1,16 +1,17 @@
 import { describe, it, expect } from "vitest";
 
-import { lessonIdOrderingIssues } from "./set-ordering.js";
+import { lessonDisplayOrder, lessonIdOrderingIssues } from "./set-ordering.js";
 
 /**
- * Set-level lesson ordering gate (engine#106). Written RED-first.
+ * Set-level lesson ordering gate (engine#106, narrowed by #291). Written
+ * RED-first.
  *
- * Every consumer surface orders a set's lessons by the LEXICOGRAPHIC sort of
- * their ids (the reference consumer sorts `lessons/<lesson.id>.json` filenames
- * on read AND on zip import; the set manifest's `metadata.lessons` list only
- * steers download discovery). The `NN-` prefix convention is therefore the
- * ordering mechanism, not cosmetics - and three id shapes guarantee a wrong
- * display order without any validation firing:
+ * The set manifest's `metadata.lessons` list is the display order. The
+ * LEXICOGRAPHIC sort of the lesson ids is the fallback: it orders the lessons
+ * the list does not name, and every lesson of a set without the list. For
+ * those lessons the `NN-` prefix convention is the ordering mechanism, not
+ * cosmetics - and three id shapes guarantee a wrong fallback order without
+ * any validation firing:
  *
  *  - some ids carry an `NN-` prefix and some do not,
  *  - the prefixes have different digit widths (`1-` next to `01-`),
@@ -87,5 +88,73 @@ describe("lessonIdOrderingIssues - degenerate inputs", () => {
 
   it("returns nothing for a single lesson", () => {
     expect(lessonIdOrderingIssues(["einleitung"])).toEqual([]);
+  });
+});
+
+/**
+ * #291: the set manifest's `metadata.lessons` is the display order. Only the
+ * lessons it does not name fall back to the lexicographic order of their ids,
+ * so only they can be shown in a wrong order.
+ */
+const declaredIssueIds = (lessonIds: string[], declaredOrder: readonly string[]): string[] =>
+  lessonIdOrderingIssues(lessonIds, declaredOrder).map((issue) => issue.id);
+
+describe("lessonIdOrderingIssues - with a declared order (#291)", () => {
+  it.each([
+    ["the numeric divergence", ["kapitel-1", "kapitel-10", "kapitel-2"]],
+    ["mixed prefixes", ["01-a", "b", "03-c"]],
+    ["mixed prefix widths", ["1-a", "10-b"]],
+  ])("a set whose every lesson is declared is never judged: %s", (_label, lessonIds) => {
+    expect(declaredIssueIds(lessonIds, lessonIds)).toEqual([]);
+  });
+
+  it("judges the undeclared ids: they fall back to the lexicographic order", () => {
+    const issueIdsFound = declaredIssueIds(["01-a", "02-b", "kapitel-10", "kapitel-2"], ["01-a", "02-b"]);
+    expect(issueIdsFound).toContain("W-SET-ORDER-NUMERIC");
+  });
+
+  it("judges the undeclared ids among themselves, not against the declared ones", () => {
+    // The declared ids carry a prefix and the fallback ids do not: the fallback
+    // ids are shown after the declared ones in their own order, so the mix of
+    // the two groups is no ordering defect.
+    expect(declaredIssueIds(["01-a", "02-b", "anhang", "glossar"], ["01-a", "02-b"])).toEqual([]);
+  });
+
+  it("a declared id the set does not hold changes nothing", () => {
+    expect(declaredIssueIds(["kapitel-1", "kapitel-2"], ["kapitel-1", "kapitel-2", "kapitel-3"])).toEqual([]);
+  });
+
+  it("an empty declared order is no declared order: every id falls back", () => {
+    expect(declaredIssueIds(["kapitel-1", "kapitel-10", "kapitel-2"], [])).toContain("W-SET-ORDER-NUMERIC");
+  });
+});
+
+describe("lessonDisplayOrder (#291)", () => {
+  it("shows the declared ids first, in the declared order", () => {
+    expect(lessonDisplayOrder(["01-a", "02-b", "03-c"], ["03-c", "01-a", "02-b"])).toEqual(["03-c", "01-a", "02-b"]);
+  });
+
+  it("appends the undeclared ids in the lexicographic order of their ids", () => {
+    expect(lessonDisplayOrder(["zusatz", "01-a", "anhang", "02-b"], ["02-b", "01-a"])).toEqual([
+      "02-b",
+      "01-a",
+      "anhang",
+      "zusatz",
+    ]);
+  });
+
+  it.each([
+    ["no declared order", undefined],
+    ["an empty declared order", []],
+  ])("sorts every id lexicographically with %s", (_label, declaredOrder) => {
+    expect(lessonDisplayOrder(["kapitel-2", "kapitel-10", "kapitel-1"], declaredOrder)).toEqual([
+      "kapitel-1",
+      "kapitel-10",
+      "kapitel-2",
+    ]);
+  });
+
+  it("skips declared ids the set does not hold and names a repeated declared id once", () => {
+    expect(lessonDisplayOrder(["01-a", "02-b"], ["02-b", "missing", "02-b", "01-a"])).toEqual(["02-b", "01-a"]);
   });
 });
