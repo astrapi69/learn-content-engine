@@ -145,9 +145,9 @@ const { valid, errors, warnings } = validateLessonRules(lesson); // same result 
   these functions, so the two can
   never disagree. For input that does not have the schema's shape the result is
   unspecified; check the shape first.
-- `validateLessonQuality(lesson)` and `QUALITY_MINIMUMS` are the
-  [quality minimums](#quality-minimums), the same functions as on the package
-  root.
+- `validateLessonQuality(lesson)`, `QUALITY_MINIMUMS` and `QUALITY_MAXIMUMS`
+  are the [quality minimums](#quality-minimums) and the maximum lesson length,
+  the same functions as on the package root.
 - `gradeFor(evaluation, percent)` maps a lesson run's percent to the verdict
   of its set's [evaluation block](lesson-format.md#evaluation), the same
   function as on the package root: a browser consumer applies the block
@@ -291,7 +291,9 @@ also on the `learn-content-engine/rules` entry.
 The numbers live in
 [`schema/quality-rules.json`](../schema/quality-rules.json)
 (`minExercisesPerLesson`, `minExerciseTypes`, `minTheorySteps`,
-`minFreeTextAccepts`, `minMatchingPairs`), exported as `QUALITY_MINIMUMS`.
+`minFreeTextAccepts`, `minMatchingPairs`), exported as `QUALITY_MINIMUMS`,
+and the maximum lesson length (`maxEstimatedMinutes`, engine#285), exported
+as `QUALITY_MAXIMUMS`: above it a lesson needs a `length_justification`.
 Like the two schemas, the file's canonical home is this engine (since the
 v0.6.0 authority flip); a consumer that needs the numbers reads them from the
 pinned release (`import qualityRules from

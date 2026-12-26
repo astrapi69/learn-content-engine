@@ -1216,7 +1216,7 @@
     },
     "estimated_minutes": {
       "default": 10,
-      "description": "Rough wall-clock estimate. Surfaced in the Set Browser so the user can pick a lesson that fits the time they have.",
+      "description": "Rough wall-clock estimate. Surfaced in the Set Browser so the user can pick a lesson that fits the time they have. Above the quality maximum (``maxEstimatedMinutes`` in ``quality-rules.json``) the quality check asks for a ``length_justification``.",
       "maximum": 240,
       "minimum": 1,
       "title": "Estimated Minutes",
@@ -1226,6 +1226,21 @@
       "description": "Slug id (see $defs/SlugId), unique within the parent set. The display order of a set's lessons is the LEXICOGRAPHIC sort of these ids: consumers sort the stored ``lessons/<id>.json`` filenames (the set manifest's ``metadata.lessons`` list only steers download discovery, never display order). The ``NN-slug`` prefix (e.g. ``01-greetings``) is therefore the ordering mechanism, not cosmetics - zero-pad it to one fixed width per set, or ``10-`` sorts before ``2-`` (engine#106).",
       "title": "Id",
       "$ref": "#/$defs/SlugId"
+    },
+    "length_justification": {
+      "anyOf": [
+        {
+          "maxLength": 500,
+          "minLength": 1,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Why the lesson is longer than the quality maximum (``maxEstimatedMinutes`` in ``quality-rules.json``) and stays one unit, for example a dialogue that cannot be split without losing its end. Without it, or with only whitespace, the quality check reports ``E-QUALITY-LENGTH`` for a lesson whose ``estimated_minutes`` is above the maximum. Read by the quality check (``validateLessonQuality``), never by ``validateLesson``: it does not change whether a lesson is valid.",
+      "title": "Length Justification"
     },
     "purpose": {
       "default": "practice",
@@ -1341,5 +1356,5 @@
   ],
   "title": "Lesson",
   "type": "object",
-  "x-schema-version": "1.21"
+  "x-schema-version": "1.22"
 }

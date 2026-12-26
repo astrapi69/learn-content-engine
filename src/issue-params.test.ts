@@ -485,6 +485,13 @@ const CASES: ParamCase[] = [
     params: { count: 2, min: 3 },
   },
   {
+    id: "E-QUALITY-LENGTH",
+    label: "a 19-minute lesson without a length_justification",
+    issues: () => quality({ ...lesson([theoryStep]), estimated_minutes: 19 }),
+    path: "/estimated_minutes",
+    params: { minutes: 19, max: 18 },
+  },
+  {
     id: "E-ASSET-MISSING",
     label: "a picture_choice image src missing from the set dir",
     issues: () => {

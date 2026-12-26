@@ -4,7 +4,7 @@ import { fileURLToPath } from "node:url";
 import { describe, it, expect } from "vitest";
 
 import { parseLesson } from "./content-engine.js";
-import { QUALITY_MINIMUMS, validateLessonQuality } from "./quality.js";
+import { QUALITY_MAXIMUMS, QUALITY_MINIMUMS, validateLessonQuality } from "./quality.js";
 import * as rulesEntry from "./rules.js";
 import type { Lesson } from "./types/lesson-schema.generated.js";
 import { validateLesson, type ValidationIssue } from "./validate.js";
@@ -110,12 +110,13 @@ describe("happy path", () => {
     const file = JSON.parse(
       readFileSync(fileURLToPath(new URL("../schema/quality-rules.json", import.meta.url)), "utf8"),
     ) as { rules: Record<string, number> };
-    expect(QUALITY_MINIMUMS).toEqual(file.rules);
+    expect({ ...QUALITY_MINIMUMS, ...QUALITY_MAXIMUMS }).toEqual(file.rules);
   });
 
   it("is reachable through the rules entry, next to validateLessonRules", () => {
     expect(rulesEntry.validateLessonQuality).toBe(validateLessonQuality);
     expect(rulesEntry.QUALITY_MINIMUMS).toBe(QUALITY_MINIMUMS);
+    expect(rulesEntry.QUALITY_MAXIMUMS).toBe(QUALITY_MAXIMUMS);
   });
 });
 
@@ -256,5 +257,69 @@ describe("the purpose field in the schema (1.17)", () => {
   it("does not make the minimums a validity rule: a one-step lesson stays valid", () => {
     const result = validateLesson(validLesson());
     expect([...result.errors, ...result.warnings].filter((issue) => issue.id.startsWith("E-QUALITY-"))).toEqual([]);
+  });
+});
+
+describe("the maximum lesson length (engine#285)", () => {
+  const lengthIssues = (extra: Record<string, unknown>): ValidationIssue[] =>
+    withId(qualityIssues(lessonOf(passingSteps(), extra)), "E-QUALITY-LENGTH");
+
+  it("passes a lesson at the maximum, 18 minutes", () => {
+    expect(lengthIssues({ estimated_minutes: 18 })).toEqual([]);
+  });
+
+  it("reports a lesson one minute above it, at its estimate, with its params", () => {
+    const found = lengthIssues({ estimated_minutes: 19 });
+    expect(found).toHaveLength(1);
+    expect(found[0]!.path).toBe("/estimated_minutes");
+    expect(found[0]!.params).toEqual({ minutes: 19, max: 18 });
+  });
+
+  it("lifts the maximum for a lesson that says why it is longer", () => {
+    expect(lengthIssues({ estimated_minutes: 22, length_justification: "Three dialogues read in one sitting." })).toEqual([]);
+  });
+
+  it.each([
+    ["an empty", ""],
+    ["a blank", "   "],
+  ])("does not take %s justification", (_label, justification) => {
+    expect(lengthIssues({ estimated_minutes: 19, length_justification: justification })).toHaveLength(1);
+  });
+
+  it("never reports a lesson without an estimate (the schema default is 10)", () => {
+    expect(lengthIssues({})).toEqual([]);
+  });
+
+  it.each(["practice", "bridge", "quiz"])("applies to purpose %s", (purpose) => {
+    expect(lengthIssues({ estimated_minutes: 30, purpose })).toHaveLength(1);
+  });
+});
+
+describe("the length_justification field in the schema (engine#285)", () => {
+  const validLesson = (extra: Record<string, unknown> = {}): Record<string, unknown> => ({
+    id: "l1",
+    title: "Lesson",
+    steps: [{ id: "t1", type: "theory", body: "Read this." }],
+    ...extra,
+  });
+
+  it("accepts a justification of 1 to 500 characters", () => {
+    expect(validateLesson(validLesson({ length_justification: "x" })).valid).toBe(true);
+    expect(validateLesson(validLesson({ length_justification: "x".repeat(500) })).valid).toBe(true);
+  });
+
+  it.each([
+    ["an empty string", ""],
+    ["501 characters", "x".repeat(501)],
+  ])("rejects %s", (_label, justification) => {
+    const result = validateLesson(validLesson({ length_justification: justification }));
+    expect(result.valid).toBe(false);
+    expect(ids(result.errors)).toContain("E-SCHEMA");
+  });
+
+  it("does not make the maximum a validity rule: a long lesson without a reason stays valid", () => {
+    const result = validateLesson(validLesson({ estimated_minutes: 60 }));
+    expect(result.valid).toBe(true);
+    expect([...result.errors, ...result.warnings].filter((issue) => issue.id === "E-QUALITY-LENGTH")).toEqual([]);
   });
 });
