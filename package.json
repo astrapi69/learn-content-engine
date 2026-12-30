@@ -82,8 +82,8 @@
   "devDependencies": {
     "@eslint/js": "^9.13.0",
     "@types/node": "^22.7.0",
-    "@vitest/coverage-v8": "^2.1.9",
-    "esbuild": "^0.21.5",
+    "@vitest/coverage-v8": "^5.1.2",
+    "esbuild": "^0.28.2",
     "eslint": "^9.13.0",
     "jsdom": "^30.0.1",
     "json-schema-to-typescript": "^15.0.4",
@@ -92,6 +92,6 @@
     "typedoc": "^0.28.20",
     "typescript": "^6.0.0",
     "typescript-eslint": "^8.63.0",
-    "vitest": "^2.1.0"
+    "vitest": "^5.1.2"
   }
 }
