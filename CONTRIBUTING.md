@@ -13,7 +13,8 @@ make release-check   # lint + typecheck + test + build (the full gate)
 
 Useful targets (`make help` lists all):
 
-- `make test` / `make coverage` - Vitest, optionally with a v8 coverage report.
+- `make test` / `make coverage` - Vitest, without or with the v8 coverage
+  report and its thresholds. CI runs both on every pull request.
 - `make lint` / `make typecheck` - ESLint / `tsc --noEmit`.
 - `make conformance-real` - on-demand run over the real content repos (network).
 - `make pages-check` - assemble the GitHub Pages site as the deploy does
@@ -49,8 +50,12 @@ start with a failing test that reproduces the bug.** Prose-only doc changes are
 exempt - but the `json` examples in [`docs/lesson-format.md`](docs/lesson-format.md)
 are extracted and validated by `src/docs-examples.test.ts`, so keep them valid.
 
-Coverage is expected to stay at 100% for the source files; meaningful coverage,
-not the percentage, is the goal.
+CI measures the coverage of the source files on every pull request and fails
+when it falls below the thresholds in [`vitest.config.ts`](vitest.config.ts).
+The thresholds are the values CI measured, a floor and not a target: raise them
+to what the pull request's run prints when a change improves the coverage, and
+lower one only with the reason in the commit message. Meaningful coverage, not
+the percentage, is the goal.
 
 ## Never hand-edit generated files
 

@@ -65,6 +65,13 @@ jobs:
       - name: Test
         run: npm test
 
+      # The floor under the tests (engine#298). CONTRIBUTING.md named a
+      # coverage figure while no workflow measured one, and the two drifted
+      # apart unseen. The thresholds in vitest.config.ts are the values this
+      # step measured; it fails when a change lets one of them fall.
+      - name: Coverage (the thresholds in vitest.config.ts are the floor)
+        run: npm run test:coverage
+
       - name: Build
         run: npm run build
 
